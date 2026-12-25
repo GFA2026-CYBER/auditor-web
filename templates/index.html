@@ -1,0 +1,503 @@
+{% extends "base.html" %}
+
+{% block title %}AuditorWeb — Comprueba la seguridad de tu web en segundos{% endblock %}
+
+{% block extra_head %}
+<style>
+  .hero {
+    text-align: center;
+    padding: 2rem 0 2.5rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 span {
+    color: var(--accent);
+  }
+
+  .hero p {
+    color: var(--muted);
+    max-width: 620px;
+    margin: 0 auto 2rem;
+    font-size: 1.08rem;
+  }
+
+  .scan-form {
+    display: flex;
+    gap: 0.75rem;
+    max-width: 600px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .scan-form input[type="text"] {
+    flex: 1;
+    min-width: 240px;
+    padding: 0.85rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+  }
+
+  .scan-form input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  .alert-error {
+    max-width: 600px;
+    margin: 1.25rem auto 0;
+    padding: 0.85rem 1.1rem;
+    border-radius: 10px;
+    background-color: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    font-size: 0.95rem;
+  }
+
+  /* Resultados */
+  .results-section {
+    margin: 2rem 0 3.5rem;
+  }
+
+  .score-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+
+  .score-meta h2 {
+    font-size: 1.4rem;
+    margin-bottom: 0.25rem;
+    word-break: break-all;
+  }
+
+  .score-meta p {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .grade-badge {
+    width: 84px;
+    height: 84px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    line-height: 1;
+    border: 2px solid transparent;
+  }
+
+  .grade-badge .letter {
+    font-size: 2.3rem;
+  }
+
+  .grade-badge .pts {
+    font-size: 0.78rem;
+    margin-top: 0.25rem;
+    opacity: 0.9;
+  }
+
+  .grade-good {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: var(--ok);
+    color: #86efac;
+  }
+
+  .grade-mid {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: var(--warn);
+    color: #fcd34d;
+  }
+
+  .grade-bad {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: var(--bad);
+    color: #fca5a5;
+  }
+
+  .checks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .check-card {
+    background-color: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem;
+  }
+
+  .check-card h3 {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .check-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.93rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .check-item:last-child {
+    border-bottom: none;
+  }
+
+  .pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+  }
+
+  .pill-ok {
+    background: rgba(34, 197, 94, 0.18);
+    color: #86efac;
+  }
+
+  .pill-bad {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+  }
+
+  .fallos-box {
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+  }
+
+  .fallos-box h3 {
+    font-size: 1rem;
+    color: #fca5a5;
+    margin-bottom: 0.5rem;
+  }
+
+  .fallos-box ul {
+    padding-left: 1.2rem;
+    color: var(--text);
+    font-size: 0.93rem;
+  }
+
+  .fallos-box li {
+    margin-bottom: 0.3rem;
+  }
+
+  .upsell-banner {
+    margin-top: 1.25rem;
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    background: linear-gradient(90deg, rgba(2, 132, 199, 0.2), rgba(56, 189, 248, 0.08));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: 0.94rem;
+  }
+
+  /* Precios */
+  .pricing-section {
+    margin-top: 3rem;
+  }
+
+  .pricing-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .pricing-header h2 {
+    font-size: 1.85rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .pricing-header p {
+    color: var(--muted);
+  }
+
+  .pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+
+  .price-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.75rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .price-card.featured {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), var(--surface) 45%);
+  }
+
+  .badge-pop {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background-color: var(--accent-dark);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.75rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .price-card h3 {
+    font-size: 1.15rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .price-desc {
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .price-amount {
+    font-size: 2.2rem;
+    font-weight: 800;
+    margin-bottom: 1.25rem;
+  }
+
+  .price-amount span {
+    font-size: 0.92rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .price-features {
+    list-style: none;
+    margin-bottom: 1.75rem;
+    flex: 1;
+    font-size: 0.92rem;
+  }
+
+  .price-features li {
+    padding: 0.4rem 0;
+    color: var(--text);
+  }
+
+  .price-features li.off {
+    color: var(--muted);
+    text-decoration: line-through;
+    opacity: 0.65;
+  }
+
+  .price-card .btn {
+    text-align: center;
+    width: 100%;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section id="escaner" class="hero">
+  <h1>¿Qué nota de seguridad tiene <span>tu web</span>?</h1>
+  <p>Analiza en segundos el certificado SSL, las cabeceras HTTP y la protección contra suplantación de correo (SPF y DMARC). Sin registro.</p>
+
+  <form method="POST" action="/" class="scan-form">
+    <input
+      type="text"
+      name="dominio"
+      placeholder="ejemplo: tutienda.com"
+      value="{{ dominio_input }}"
+      required
+    />
+    <button type="submit" class="btn">Analizar gratis</button>
+  </form>
+
+  {% if error %}
+    <div class="alert-error">{{ error }}</div>
+  {% endif %}
+</section>
+
+{% if resultado %}
+  {% set nota_class = 'grade-good' if resultado.nota in ['A+', 'A'] else ('grade-mid' if resultado.nota in ['B', 'C'] else 'grade-bad') %}
+  <section class="results-section card">
+    <div class="score-header">
+      <div class="score-meta">
+        <h2>{{ resultado.dominio }}</h2>
+        <p>IP pública detectada: {{ resultado.ip }}</p>
+      </div>
+      <div class="grade-badge {{ nota_class }}">
+        <span class="letter">{{ resultado.nota }}</span>
+        <span class="pts">{{ resultado.puntuacion }}/100</span>
+      </div>
+    </div>
+
+    <div class="checks-grid">
+      <div class="check-card">
+        <h3>Certificado SSL</h3>
+        <div class="check-item">
+          <span>Estado HTTPS</span>
+          {% if resultado.ssl.valido %}
+            <span class="pill pill-ok">Válido</span>
+          {% else %}
+            <span class="pill pill-bad">Error</span>
+          {% endif %}
+        </div>
+        {% if resultado.ssl.dias_restantes is not none %}
+        <div class="check-item">
+          <span>Caducidad</span>
+          <span>{{ resultado.ssl.dias_restantes }} días</span>
+        </div>
+        {% endif %}
+        {% if resultado.ssl.emisor %}
+        <div class="check-item">
+          <span>Emisor</span>
+          <span>{{ resultado.ssl.emisor }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="check-card">
+        <h3>Cabeceras HTTP</h3>
+        {% if resultado.http.ok %}
+          {% for nombre, data in resultado.http.cabeceras.items() %}
+          <div class="check-item">
+            <span>{{ nombre }}</span>
+            {% if data.presente %}
+              <span class="pill pill-ok">Activa</span>
+            {% else %}
+              <span class="pill pill-bad">Falta</span>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <p style="color: #fca5a5; font-size: 0.9rem;">{{ resultado.http.error }}</p>
+        {% endif %}
+      </div>
+
+      <div class="check-card">
+        <h3>Seguridad de Correo (DNS)</h3>
+        <div class="check-item">
+          <span>Registro SPF</span>
+          {% if resultado.dns.spf.presente %}
+            <span class="pill pill-ok">Activo</span>
+          {% else %}
+            <span class="pill pill-bad">Falta</span>
+          {% endif %}
+        </div>
+        <div class="check-item">
+          <span>Registro DMARC</span>
+          {% if resultado.dns.dmarc.presente %}
+            <span class="pill pill-ok">Activo</span>
+          {% else %}
+            <span class="pill pill-bad">Falta</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if resultado.fallos %}
+      <div class="fallos-box">
+        <h3>Se encontraron {{ resultado.fallos|length }} fallos de seguridad</h3>
+        <ul>
+          {% for fallo in resultado.fallos %}
+            <li>{{ fallo }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% else %}
+      <div class="fallos-box" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.35);">
+        <h3 style="color: #86efac;">¡Enhorabuena! No se detectaron fallos básicos.</h3>
+        <p style="font-size: 0.93rem;">Tu dominio tiene bien configurados el SSL, las cabeceras principales y la protección de correo.</p>
+      </div>
+    {% endif %}
+
+    <div class="upsell-banner">
+      <span><strong>¿Quieres arreglarlo hoy?</strong> Obtén el código exacto para copiar y pegar + el informe PDF completo y chequeo de filtraciones.</span>
+      <a href="#precios" class="btn">Ver planes</a>
+    </div>
+  </section>
+{% endif %}
+
+<section id="precios" class="pricing-section">
+  <div class="pricing-header">
+    <h2>Planes sencillos y transparentes</h2>
+    <p>Empieza gratis y protege tu dominio antes de que ocurra un susto.</p>
+  </div>
+
+  <div class="pricing-grid">
+    <div class="price-card">
+      <h3>Gratis</h3>
+      <p class="price-desc">Diagnóstico rápido para comprobar tu estado actual.</p>
+      <div class="price-amount">0 € <span>/ siempre</span></div>
+      <ul class="price-features">
+        <li>✓ Nota global A+ a F</li>
+        <li>✓ Revisión de SSL, cabeceras y DNS</li>
+        <li>✓ Lista de fallos detectados</li>
+        <li class="off">Código exacto para arreglarlo</li>
+        <li class="off">Informe PDF descargable</li>
+        <li class="off">Búsqueda de filtraciones (breaches)</li>
+      </ul>
+      <a href="#escaner" class="btn btn-outline">Probar gratis</a>
+    </div>
+
+    <div class="price-card featured">
+      <div class="badge-pop">Más elegido</div>
+      <h3>Básico Pyme</h3>
+      <p class="price-desc">Todo lo necesario para blindar la web de tu negocio.</p>
+      <div class="price-amount">9 € <span>/ mes</span></div>
+      <ul class="price-features">
+        <li>✓ Todo lo del plan Gratis</li>
+        <li>✓ Código listo para copiar y pegar</li>
+        <li>✓ Informe profesional en PDF</li>
+        <li>✓ Chequeo de filtraciones (1 dominio)</li>
+        <li>✓ Vigilancia mensual + alertas por correo</li>
+        <li class="off">Informes PDF de marca blanca</li>
+      </ul>
+      <a href="#escaner" class="btn">Empezar con Básico</a>
+    </div>
+
+    <div class="price-card">
+      <h3>Pro / Agencia</h3>
+      <p class="price-desc">Para freelancers y agencias que gestionan varias webs.</p>
+      <div class="price-amount">29 € <span>/ mes</span></div>
+      <ul class="price-features">
+        <li>✓ Todo lo del plan Básico</li>
+        <li>✓ Hasta 10 dominios vigilados</li>
+        <li>✓ Escaneo continuo semanal</li>
+        <li>✓ Chequeo de filtraciones (10 dominios)</li>
+        <li>✓ Alertas prioritarias en tiempo real</li>
+        <li>✓ Informes PDF de marca blanca</li>
+      </ul>
+      <a href="#escaner" class="btn btn-outline">Elegir Pro</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
