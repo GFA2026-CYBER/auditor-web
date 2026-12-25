@@ -56,7 +56,7 @@ def auditar_ssl(dominio: str) -> dict:
 
 
 def auditar_cabeceras(dominio: str) -> dict:
-    """Analiza cabeceras HTTP de seguridad en la respuesta principal."""
+    """Analiza cabeceras HTTP de seguridad en la respuesta final."""
     cabeceras_clave = {
         "strict-transport-security": {"nombre": "HSTS", "peso": 15},
         "content-security-policy": {"nombre": "CSP", "peso": 20},
@@ -65,8 +65,15 @@ def auditar_cabeceras(dominio: str) -> dict:
     }
     hallazgos = {}
     url = f"https://{dominio}"
+    headers_peticion = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/122.0.0.0 Safari/537.36"
+        )
+    }
     try:
-        resp = requests.get(url, timeout=6, allow_redirects=True, headers={"User-Agent": "AuditorWeb/1.0"})
+        resp = requests.get(url, timeout=6, allow_redirects=True, headers=headers_peticion)
         headers_lower = {k.lower(): v for k, v in resp.headers.items()}
         for key, info in cabeceras_clave.items():
             hallazgos[info["nombre"]] = {
@@ -80,12 +87,13 @@ def auditar_cabeceras(dominio: str) -> dict:
 
 
 def auditar_dns_correo(dominio: str) -> dict:
-    """Comprueba registros SPF y DMARC para evitar suplantación de correo (phishing)."""
+    """Comprueba registros SPF y DMARC en el dominio raíz (sin www.)."""
+    dominio_raiz = dominio.removeprefix("www.")
     spf = {"presente": False, "valor": None}
     dmarc = {"presente": False, "valor": None}
 
     try:
-        for rdata in dns.resolver.resolve(dominio, "TXT", lifetime=4):
+        for rdata in dns.resolver.resolve(dominio_raiz, "TXT", lifetime=4):
             txt = rdata.to_text().strip('"')
             if txt.lower().startswith("v=spf1"):
                 spf = {"presente": True, "valor": txt}
@@ -94,7 +102,7 @@ def auditar_dns_correo(dominio: str) -> dict:
         pass
 
     try:
-        for rdata in dns.resolver.resolve(f"_dmarc.{dominio}", "TXT", lifetime=4):
+        for rdata in dns.resolver.resolve(f"_dmarc.{dominio_raiz}", "TXT", lifetime=4):
             txt = rdata.to_text().strip('"')
             if txt.lower().startswith("v=dmarc1"):
                 dmarc = {"presente": True, "valor": txt}
