@@ -3,20 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}AuditorWeb{% endblock %}</title>
+  <title>{% block title %}AuditorWeb — Auditoría de seguridad web{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/favicon.png?v=2" />
+  <link rel="shortcut icon" type="image/png" href="/static/favicon.png?v=2" />
+  <link rel="apple-touch-icon" href="/static/favicon.png?v=2" />
+
   <style>
     :root {
-      --bg: #090F0E;
-      --surface: #111A18;
-      --surface-2: #182522;
+      --bg: #0b1211;
+      --surface: #111a18;
+      --surface-2: #0f172a;
       --border: #233632;
-      --text: #F0FDF4;
-      --muted: #94A3B8;
-      --accent: #10B981;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
       --accent-dark: #059669;
-      --ok: #22C55E;
-      --warn: #F59E0B;
-      --bad: #EF4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
     }
 
     * {
@@ -25,14 +29,13 @@
       padding: 0;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.1) 0%, transparent 45%),
-        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-      background-size: 100% 100%, 40px 40px, 40px 40px;
       color: var(--text);
       line-height: 1.6;
       min-height: 100vh;
@@ -40,28 +43,23 @@
       flex-direction: column;
     }
 
-    .container {
-      width: 100%;
-      max-width: 1060px;
-      margin: 0 auto;
-      padding: 0 1.25rem;
-    }
-
-    /* Barra superior */
-    header {
-      border-bottom: 1px solid var(--border);
-      background-color: rgba(9, 15, 14, 0.85);
-      backdrop-filter: blur(10px);
+    /* Barra de navegación fija */
+    .navbar {
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 1000;
+      background: rgba(11, 18, 17, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
 
-    .nav {
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0.9rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 68px;
       gap: 1rem;
     }
 
@@ -69,14 +67,22 @@
       display: inline-flex;
       align-items: center;
       gap: 0.55rem;
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--text);
       text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.15rem;
       letter-spacing: -0.02em;
     }
 
-    .brand span {
+    .brand img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand span em {
+      font-style: normal;
       color: var(--accent);
     }
 
@@ -90,7 +96,7 @@
     .nav-links a {
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 500;
       transition: color 0.15s ease;
     }
@@ -99,70 +105,83 @@
       color: var(--text);
     }
 
-    /* Botones */
+    /* Contenedor principal */
+    .container {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+      flex: 1;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+    }
+
+    /* Botones globales */
     .btn {
       display: inline-block;
-      background-color: var(--accent-dark);
-      color: #FFFFFF;
-      border: 1px solid transparent;
-      padding: 0.7rem 1.35rem;
+      background-color: var(--accent);
+      color: #052016;
+      font-weight: 700;
+      font-size: 0.94rem;
+      padding: 0.8rem 1.35rem;
       border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      text-decoration: none;
+      border: none;
       cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.1s ease;
+      text-decoration: none;
+      transition: background-color 0.15s ease, transform 0.15s ease;
     }
 
     .btn:hover {
-      background-color: var(--accent);
+      background-color: #34d399;
+      transform: translateY(-1px);
     }
 
     .btn-outline {
       background-color: transparent;
-      border-color: var(--border);
       color: var(--text);
+      border: 1px solid var(--border);
     }
 
     .btn-outline:hover {
+      background-color: rgba(255, 255, 255, 0.04);
       border-color: var(--accent);
       color: var(--accent);
-      background-color: rgba(16, 185, 129, 0.08);
     }
 
-    /* Tarjeta genérica */
-    .card {
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.75rem;
-    }
-
-    main {
-      flex: 1;
-      padding: 2rem 0 4rem;
-    }
-
-    footer {
+    /* Pie de página */
+    .footer {
       border-top: 1px solid var(--border);
-      padding: 1.5rem 0;
+      margin-top: auto;
+      padding: 1.75rem 1.25rem;
       text-align: center;
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.85rem;
+    }
+
+    .footer a {
+      color: var(--muted);
+      text-decoration: none;
+      margin: 0 0.5rem;
+    }
+
+    .footer a:hover {
+      color: var(--accent);
     }
   </style>
+
   {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <header>
-    <div class="container nav">
+  <header class="navbar">
+    <div class="nav-inner">
       <a href="/" class="brand">
-        <svg width="24" height="24" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <path d="M24 4L8 10V22C8 32.5 14.8 41.9 24 44C33.2 41.9 40 32.5 40 22V10L24 4Z"
-                fill="#111A18" stroke="#10B981" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M17 24.5L21.5 29L31.5 19" stroke="#10B981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <div>Auditor<span>Web</span></div>
+        <img src="/static/favicon.png?v=2" alt="AuditorWeb" />
+        <span>Auditor<em>Web</em></span>
       </a>
       <nav class="nav-links">
         <a href="/#escaner">Escáner</a>
@@ -174,16 +193,17 @@
     </div>
   </header>
 
-  <main>
-    <div class="container">
-      {% block content %}{% endblock %}
-    </div>
+  <main class="container">
+    {% block content %}{% endblock %}
   </main>
 
-  <footer>
-    <div class="container">
-      AuditorWeb · Auditoría pasiva de seguridad web pública (SSL, cabeceras HTTP y DNS).
-    </div>
+  <footer class="footer">
+    <p>© 2026 AuditorWeb · Auditoría pasiva de seguridad web</p>
+    <p style="margin-top: 0.35rem;">
+      <a href="/guia">Guía</a>·
+      <a href="/metodologia">Metodología</a>·
+      <a href="/ejemplos">Ejemplos</a>
+    </p>
   </footer>
 </body>
 </html>
