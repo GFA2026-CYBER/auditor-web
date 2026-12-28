@@ -1,5 +1,6 @@
 import io
 import ipaddress
+import os
 import re
 import socket
 import ssl
@@ -8,7 +9,7 @@ from urllib.parse import urlparse
 
 import dns.resolver
 import requests
-from flask import Flask, render_template, request, send_file
+from flask import Flask, redirect, render_template, request, send_file, session, url_for
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -25,6 +26,8 @@ from reportlab.platypus import (
 )
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "cambia-esta-clave-en-render-2026")
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "auditor2026")
 
 # Cabeceras HTTP de seguridad que evaluamos (peso total: 40 pts)
 CABECERAS_OBJETIVO = {
@@ -161,7 +164,6 @@ def revisar_http(dominio: str) -> dict:
             "valor": valor,
         }
 
-    # Exposición de versiones de software
     server_val = resp_headers.get("server")
     if server_val and re.search(r"\d+\.\d+", server_val):
         datos["server_expuesto"] = server_val
@@ -170,10 +172,8 @@ def revisar_http(dominio: str) -> dict:
     if powered_val:
         datos["x_powered_by"] = powered_val
 
-    # Análisis pasivo de banderas en cookies (Set-Cookie)
     set_cookie_raw = resp.headers.get("Set-Cookie")
     if set_cookie_raw:
-        # Revisamos las cabeceras raw si urllib3/requests expone varias
         try:
             cookie_headers = resp.raw.headers.getlist("Set-Cookie")
         except Exception:
@@ -204,7 +204,6 @@ def revisar_exposicion_archivos(dominio: str) -> dict:
         "security_txt": False,
     }
 
-    # 1. /.env (solo si devuelve 200 y parece contener pares CLAVE=VALOR)
     try:
         r = requests.get(f"https://{dominio}/.env", headers=headers_req, timeout=4, allow_redirects=False)
         if r.status_code == 200 and re.search(r"^[A-Z0-9_]+=", r.text[:400], re.MULTILINE):
@@ -212,7 +211,6 @@ def revisar_exposicion_archivos(dominio: str) -> dict:
     except Exception:
         pass
 
-    # 2. /.git/config
     try:
         r = requests.get(f"https://{dominio}/.git/config", headers=headers_req, timeout=4, allow_redirects=False)
         if r.status_code == 200 and "[core]" in r.text[:300].lower():
@@ -220,7 +218,6 @@ def revisar_exposicion_archivos(dominio: str) -> dict:
     except Exception:
         pass
 
-    # 3. /.well-known/security.txt
     try:
         r = requests.get(
             f"https://{dominio}/.well-known/security.txt",
@@ -250,7 +247,6 @@ def revisar_dns(dominio: str) -> dict:
     resolver.timeout = 4
     resolver.lifetime = 4
 
-    # SPF
     try:
         respuestas = resolver.resolve(raiz, "TXT")
         for rdata in respuestas:
@@ -274,7 +270,6 @@ def revisar_dns(dominio: str) -> dict:
     except Exception:
         pass
 
-    # DMARC
     try:
         respuestas = resolver.resolve(f"_dmarc.{raiz}", "TXT")
         for rdata in respuestas:
@@ -291,7 +286,6 @@ def revisar_dns(dominio: str) -> dict:
     except Exception:
         pass
 
-    # CAA
     try:
         respuestas = resolver.resolve(raiz, "CAA")
         if len(respuestas) > 0:
@@ -325,7 +319,6 @@ def generar_soluciones(resultado: dict) -> list:
     raiz = resultado.get("dns", {}).get("raiz") or dominio_raiz(dominio)
     soluciones = []
 
-    # 1. Exposición crítica de archivos (/.env o /.git)
     exp = resultado.get("exposicion", {})
     if exp.get("env_expuesto") or exp.get("git_expuesto"):
         soluciones.append({
@@ -343,7 +336,6 @@ def generar_soluciones(resultado: dict) -> list:
             ),
         })
 
-    # 2. SSL / HTTPS
     ssl_data = resultado.get("ssl", {})
     if not ssl_data.get("valido"):
         soluciones.append({
@@ -364,7 +356,6 @@ def generar_soluciones(resultado: dict) -> list:
             "codigo": "sudo certbot renew --force-renewal\nsudo systemctl reload nginx",
         })
 
-    # 3. Cabeceras HTTP y versión expuesta
     http_data = resultado.get("http", {})
     cabeceras = http_data.get("cabeceras", {}) if http_data.get("ok") else {}
 
@@ -420,7 +411,6 @@ def generar_soluciones(resultado: dict) -> list:
             "codigo": bloque_http,
         })
 
-    # 4. DNS: SPF, DMARC estricto y CAA
     dns_data = resultado.get("dns", {})
     if not dns_data.get("spf", {}).get("presente") or dns_data.get("spf", {}).get("modo") != "strict":
         soluciones.append({
@@ -476,7 +466,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     pts_higiene = 0
     fallos = []
 
-    # 1. SSL / Redirección HTTPS / CAA (20 pts)
     if ssl_res["valido"]:
         if ssl_res["dias_restantes"] is None or ssl_res["dias_restantes"] >= 15:
             pts_ssl += 12
@@ -496,7 +485,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append(f"[SSL] Falta el registro DNS CAA en {dns_res['raiz']}.")
 
-    # 2. Cabeceras HTTP estrictas (40 pts)
     if http_res["ok"]:
         for nombre, peso in CABECERAS_OBJETIVO.items():
             info = http_res["cabeceras"].get(nombre, {})
@@ -512,7 +500,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
                     fallos.append(f"[Cabeceras] Falta {nombre}.")
                 continue
 
-            # Evaluación de calidad en CSP y HSTS
             if nombre == "Content-Security-Policy":
                 if "unsafe-inline" in val or "unsafe-eval" in val:
                     pts_http += int(peso * 0.4)
@@ -532,7 +519,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append("[Conexión] No se pudieron leer las cabeceras HTTP del servidor.")
 
-    # 3. Calidad DNS y correo (25 pts) — Fraude de facturas
     if dns_res["dmarc"]["presente"]:
         pol = dns_res["dmarc"]["politica"]
         if pol in ("reject", "quarantine"):
@@ -558,7 +544,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append(f"[Fraude de facturas] Falta registro SPF en {dns_res['raiz']}.")
 
-    # 4. Higiene y exposición de datos sensibles (15 pts)
     if not exp_res["env_expuesto"]:
         pts_higiene += 4
     else:
@@ -779,7 +764,6 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos = []
     ancho_util = A4[0] - 3.6 * cm
 
-    # 1. Cabecera limpia
     cab_izq = [
         Paragraph("AUDITORWEB", s_brand),
         Paragraph("Informe de seguridad", s_header_title),
@@ -828,7 +812,6 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos.append(banner)
     elementos.append(Spacer(1, 14))
 
-    # 2. Resumen por categoría (4 bloques)
     desg = resultado.get("desglose", {"ssl": 0, "http": 0, "dns": 0, "higiene": 0})
     elementos.append(Paragraph("Resumen por categoría", s_h2))
 
@@ -876,7 +859,6 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos.append(tabla_cat)
     elementos.append(Spacer(1, 10))
 
-    # 3. Diagnóstico y fallos
     elementos.append(Paragraph("Diagnóstico y riesgos detectados", s_h2))
     if resultado["fallos"]:
         filas_fallos = [
@@ -914,7 +896,6 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         )
         elementos.append(caja_ok)
 
-    # 4. Soluciones con código de alto contraste
     if resultado.get("soluciones"):
         elementos.append(Paragraph("Soluciones recomendadas (código listo para aplicar)", s_h2))
         elementos.append(
@@ -969,8 +950,32 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     return buffer
 
 
+@app.route("/admin/plan", methods=["POST"])
+def admin_cambiar_plan():
+    """Permite solo al admin autenticado cambiar el plan simulado."""
+    if not session.get("es_admin"):
+        return "No autorizado", 403
+    nuevo_plan = request.form.get("plan", "gratis")
+    if nuevo_plan in ("gratis", "basico", "agencia"):
+        session["plan_activo"] = nuevo_plan
+    return redirect(url_for("index"))
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
+    # Activación privada del modo admin con /?admin=TU_CLAVE
+    if request.args.get("admin") == ADMIN_KEY:
+        session["es_admin"] = True
+        session.setdefault("plan_activo", "gratis")
+        return redirect(url_for("index"))
+    if request.args.get("salir_admin") == "1":
+        session.pop("es_admin", None)
+        session.pop("plan_activo", None)
+        return redirect(url_for("index"))
+
+    es_admin = bool(session.get("es_admin"))
+    plan_activo = session.get("plan_activo", "gratis") if es_admin else "gratis"
+
     resultado = None
     error = None
     dominio_input = ""
@@ -992,6 +997,8 @@ def index():
         resultado=resultado,
         error=error,
         dominio_input=dominio_input,
+        es_admin=es_admin,
+        plan_activo=plan_activo,
     )
 
 
