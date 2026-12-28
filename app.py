@@ -308,7 +308,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     pts_dns = 0
     fallos = []
 
-    # SSL (20 pts)
     if ssl_res["valido"]:
         if ssl_res["dias_restantes"] is None or ssl_res["dias_restantes"] >= 15:
             pts_ssl = 20
@@ -318,7 +317,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append("No se pudo validar un certificado SSL/HTTPS activo.")
 
-    # Cabeceras HTTP (55 pts)
     if http_res["ok"]:
         for nombre, peso in CABECERAS_OBJETIVO.items():
             if http_res["cabeceras"].get(nombre, {}).get("presente"):
@@ -328,7 +326,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append("No se pudieron leer las cabeceras HTTP del servidor.")
 
-    # DNS / Correo (25 pts)
     if dns_res["dmarc"]["presente"]:
         pts_dns += 15
     else:
@@ -362,7 +359,7 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
 
 
 def construir_pdf(resultado: dict) -> io.BytesIO:
-    """Genera un informe PDF profesional en memoria con estética Grafito y Esmeralda."""
+    """Genera un informe PDF limpio, nítido y legible con estética Grafito y Esmeralda."""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -375,22 +372,20 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         author="AuditorWeb",
     )
 
-    # Paleta AuditorWeb
-    C_DARK = colors.HexColor("#0b1211")
-    C_SURFACE = colors.HexColor("#111a18")
-    C_BORDER = colors.HexColor("#233632")
+    # Paleta de alto contraste para máxima nitidez
+    C_DARK = colors.HexColor("#0f172a")
+    C_SURFACE = colors.HexColor("#1e293b")
     C_EMERALD = colors.HexColor("#10b981")
     C_EMERALD_SOFT = colors.HexColor("#ecfdf5")
-    C_EMERALD_CODE = colors.HexColor("#86efac")
+    C_CODE_BG = colors.HexColor("#0f172a")
+    C_CODE_TEXT = colors.HexColor("#f8fafc")
     C_TEXT = colors.HexColor("#0f172a")
     C_MUTED = colors.HexColor("#475569")
     C_OK = colors.HexColor("#15803d")
-    C_WARN = colors.HexColor("#b45309")
     C_BAD = colors.HexColor("#b91c1c")
     C_BAD_BG = colors.HexColor("#fef2f2")
     C_ROW_ALT = colors.HexColor("#f8fafc")
 
-    # Color según nota
     nota = resultado["nota"]
     if nota in ("A+", "A"):
         color_nota = C_EMERALD
@@ -407,9 +402,28 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         "Brand",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=15,
+        fontSize=11,
         textColor=C_EMERALD,
-        spaceAfter=2,
+        leading=14,
+        spaceAfter=4,
+    )
+    s_header_title = ParagraphStyle(
+        "HeaderTitle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=17,
+        textColor=colors.white,
+        leading=22,
+        spaceAfter=4,
+    )
+    s_header_domain = ParagraphStyle(
+        "HeaderDomain",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=12.5,
+        textColor=colors.HexColor("#6ee7b7"),
+        leading=17,
+        spaceAfter=8,
     )
     s_header_sub = ParagraphStyle(
         "HeaderSub",
@@ -419,14 +433,6 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         textColor=colors.HexColor("#cbd5e1"),
         leading=13,
     )
-    s_header_title = ParagraphStyle(
-        "HeaderTitle",
-        parent=styles["Normal"],
-        fontName="Helvetica-Bold",
-        fontSize=19,
-        textColor=colors.white,
-        spaceAfter=4,
-    )
     s_grade_letter = ParagraphStyle(
         "GradeLetter",
         parent=styles["Normal"],
@@ -434,15 +440,16 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         fontSize=28,
         textColor=colors.white,
         alignment=1,
-        leading=30,
+        leading=32,
     )
     s_grade_pts = ParagraphStyle(
         "GradePts",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=9,
+        fontSize=9.5,
         textColor=colors.HexColor("#e2e8f0"),
         alignment=1,
+        leading=12,
     )
     s_h2 = ParagraphStyle(
         "SectionH2",
@@ -450,48 +457,51 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         fontName="Helvetica-Bold",
         fontSize=12.5,
         textColor=C_DARK,
+        leading=16,
         spaceBefore=16,
-        spaceAfter=6,
+        spaceAfter=7,
     )
     s_body = ParagraphStyle(
         "Body",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=9.3,
+        fontSize=9.5,
         textColor=C_TEXT,
-        leading=13,
+        leading=14,
     )
     s_muted = ParagraphStyle(
         "Muted",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.6,
+        fontSize=8.8,
         textColor=C_MUTED,
-        leading=12,
+        leading=13,
     )
     s_sol_cat = ParagraphStyle(
         "SolCat",
         parent=styles["Normal"],
-        fontName="Courier-Bold",
-        fontSize=7.5,
-        textColor=C_EMERALD,
+        fontName="Helvetica-Bold",
+        fontSize=7.8,
+        textColor=colors.HexColor("#059669"),
+        leading=11,
         spaceAfter=2,
     )
     s_sol_title = ParagraphStyle(
         "SolTitle",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=10,
+        fontSize=10.5,
         textColor=C_DARK,
-        spaceAfter=2,
+        leading=14,
+        spaceAfter=3,
     )
     s_code = ParagraphStyle(
         "CodeBlock",
         parent=styles["Code"],
         fontName="Courier",
-        fontSize=7.2,
-        textColor=C_EMERALD_CODE,
-        leading=10.2,
+        fontSize=8.1,
+        textColor=C_CODE_TEXT,
+        leading=12.4,
     )
 
     def pie_de_pagina(canvas, doc_obj):
@@ -516,12 +526,13 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos = []
     ancho_util = A4[0] - 3.6 * cm
 
-    # 1. Cabecera oscura con la nota destacada a la derecha
+    # 1. Cabecera limpia con dominio separado en su propia línea
     cab_izq = [
         Paragraph("AUDITORWEB", s_brand),
-        Paragraph(f"Informe de seguridad: {resultado['dominio']}", s_header_title),
+        Paragraph("Informe de seguridad", s_header_title),
+        Paragraph(resultado["dominio"], s_header_domain),
         Paragraph(
-            f"IP pública: <b>{resultado['ip']}</b> &nbsp;|&nbsp; Fecha: {resultado['fecha']}",
+            f"IP pública: <b>{resultado['ip']}</b> &nbsp;&nbsp;|&nbsp;&nbsp; Fecha: {resultado['fecha']}",
             s_header_sub,
         ),
     ]
@@ -530,16 +541,16 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
             [Paragraph(nota, s_grade_letter)],
             [Paragraph(f"{resultado['puntuacion']} / 100 pts", s_grade_pts)],
         ],
-        colWidths=[3.1 * cm],
+        colWidths=[3.2 * cm],
     )
     cab_der_inner.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), fondo_nota),
             ("BOX", (0, 0), (-1, -1), 1.5, color_nota),
-            ("TOPPADDING", (0, 0), (-1, 0), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, 0), 2),
+            ("TOPPADDING", (0, 0), (-1, 0), 9),
+            ("BOTTOMPADDING", (0, 0), (-1, 0), 3),
             ("TOPPADDING", (0, 1), (-1, 1), 0),
-            ("BOTTOMPADDING", (0, 1), (-1, 1), 8),
+            ("BOTTOMPADDING", (0, 1), (-1, 1), 9),
             ("ALIGN", (0, 0), (-1, -1), "CENTER"),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ])
@@ -547,24 +558,24 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
 
     banner = Table(
         [[cab_izq, cab_der_inner]],
-        colWidths=[ancho_util - 3.6 * cm, 3.6 * cm],
+        colWidths=[ancho_util - 3.7 * cm, 3.7 * cm],
     )
     banner.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), C_DARK),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("ALIGN", (1, 0), (1, 0), "RIGHT"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 16),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 16),
-            ("TOPPADDING", (0, 0), (-1, -1), 16),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 16),
+            ("LEFTPADDING", (0, 0), (-1, -1), 18),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 18),
+            ("TOPPADDING", (0, 0), (-1, -1), 18),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 18),
             ("LINEBELOW", (0, 0), (-1, -1), 3, C_EMERALD),
         ])
     )
     elementos.append(banner)
     elementos.append(Spacer(1, 14))
 
-    # 2. Resumen de puntuación por categoría
+    # 2. Resumen por categoría
     desg = resultado.get("desglose", {"ssl": 0, "http": 0, "dns": 0})
     elementos.append(Paragraph("Resumen por categoría", s_h2))
 
@@ -594,20 +605,20 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
             ("BACKGROUND", (0, 0), (-1, 0), C_SURFACE),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("FONTSIZE", (0, 0), (-1, -1), 9.2),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, C_ROW_ALT]),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
             ("ALIGN", (1, 0), (-1, -1), "CENTER"),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 7),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("TOPPADDING", (0, 0), (-1, -1), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
             ("LEFTPADDING", (0, 0), (0, -1), 10),
         ])
     )
     elementos.append(tabla_cat)
     elementos.append(Spacer(1, 10))
 
-    # 3. Detalle de fallos detectados
+    # 3. Diagnóstico y fallos
     elementos.append(Paragraph("Diagnóstico y fallos detectados", s_h2))
     if resultado["fallos"]:
         filas_fallos = [
@@ -622,8 +633,8 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
                 ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#fecaca")),
                 ("LEFTPADDING", (0, 0), (-1, -1), 12),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 12),
-                ("TOPPADDING", (0, 0), (-1, -1), 5),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
             ])
         )
         elementos.append(caja_fallos)
@@ -645,7 +656,7 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         )
         elementos.append(caja_ok)
 
-    # 4. Soluciones recomendadas con bloques de código
+    # 4. Soluciones con código de alto contraste y máxima legibilidad
     if resultado.get("soluciones"):
         elementos.append(Paragraph("Soluciones recomendadas (código listo para aplicar)", s_h2))
         elementos.append(
@@ -663,12 +674,13 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
             )
             bloque_code.setStyle(
                 TableStyle([
-                    ("BACKGROUND", (0, 0), (-1, -1), C_DARK),
-                    ("BOX", (0, 0), (-1, -1), 0.8, C_BORDER),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 10),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-                    ("TOPPADDING", (0, 0), (-1, -1), 8),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                    ("BACKGROUND", (0, 0), (-1, -1), C_CODE_BG),
+                    ("LINEBEFORE", (0, 0), (0, -1), 3, C_EMERALD),
+                    ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#334155")),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                    ("TOPPADDING", (0, 0), (-1, -1), 10),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
                 ])
             )
 
@@ -676,13 +688,12 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
                 Paragraph(sol["categoria"].upper(), s_sol_cat),
                 Paragraph(sol["titulo"], s_sol_title),
                 Paragraph(sol["descripcion"], s_muted),
-                Spacer(1, 4),
+                Spacer(1, 5),
                 bloque_code,
-                Spacer(1, 10),
+                Spacer(1, 12),
             ])
             elementos.append(grupo)
 
-    # Nota final de auditoría pasiva
     elementos.append(Spacer(1, 6))
     elementos.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#cbd5e1")))
     elementos.append(Spacer(1, 6))
