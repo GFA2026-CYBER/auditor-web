@@ -6,20 +6,73 @@
 <style>
   .hero {
     text-align: center;
-    padding: 2rem 0 2.5rem;
+    padding: 2.5rem 0 2.5rem;
+    position: relative;
+    z-index: 1;
   }
 
-  .hero-brand {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 68px;
-    height: 68px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(17, 26, 24, 0.9));
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    margin-bottom: 1.25rem;
+  .hero > *:not(.tile-fx) {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Escena sutil de amenaza/brecha en las baldosas */
+  .tile-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  /* Pulso que cruza de izquierda a derecha una sola vez */
+  .threat-pulse {
+    position: absolute;
+    top: 38%;
+    left: -120px;
+    width: 110px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #ef4444, #fca5a5);
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+    opacity: 0;
+    animation: crossGrid 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+  }
+
+  /* Pequeño nodo "brecha" que se queda en las baldosas de la derecha */
+  .breach-cluster {
+    position: absolute;
+    top: 28%;
+    right: 6%;
+    width: 120px;
+    height: 120px;
+    opacity: 0;
+    animation: revealCluster 0.6s ease 2.1s forwards;
+  }
+
+  .broken-tile {
+    position: absolute;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.08);
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.16);
+  }
+
+  .broken-tile.t1 { top: 0; left: 40px; }
+  .broken-tile.t2 { top: 40px; left: 0; }
+  .broken-tile.t3 { top: 40px; left: 40px; background: rgba(239, 68, 68, 0.14); }
+  .broken-tile.t4 { top: 80px; left: 40px; border-color: rgba(239, 68, 68, 0.28); }
+
+  @keyframes crossGrid {
+    0%   { left: -120px; opacity: 0; }
+    15%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { left: 92%; opacity: 0; }
+  }
+
+  @keyframes revealCluster {
+    0%   { opacity: 0; transform: scale(0.92); }
+    100% { opacity: 1; transform: scale(1); }
   }
 
   .hero h1 {
@@ -341,12 +394,14 @@
 
 {% block content %}
 <section id="escaner" class="hero">
-  <div class="hero-brand">
-    <svg width="40" height="40" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M24 4L8 10V22C8 32.5 14.8 41.9 24 44C33.2 41.9 40 32.5 40 22V10L24 4Z"
-            fill="#111A18" stroke="#10B981" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M17 24.5L21.5 29L31.5 19" stroke="#10B981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
+  <div class="tile-fx" aria-hidden="true">
+    <div class="threat-pulse"></div>
+    <div class="breach-cluster">
+      <div class="broken-tile t1"></div>
+      <div class="broken-tile t2"></div>
+      <div class="broken-tile t3"></div>
+      <div class="broken-tile t4"></div>
+    </div>
   </div>
 
   <h1>¿Qué nota de seguridad tiene <span>tu web</span>?</h1>
