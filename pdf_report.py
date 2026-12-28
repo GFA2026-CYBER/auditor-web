@@ -14,9 +14,9 @@ def generar_pdf_informe(resultado: dict) -> bytes:
     pdf.add_page()
 
     # Encabezado oscuro
-    pdf.set_fill_color(11, 15, 25)
+    pdf.set_fill_color(9, 15, 14)
     pdf.rect(0, 0, 210, 32, "F")
-    pdf.set_text_color(56, 189, 248)
+    pdf.set_text_color(16, 185, 129)
     pdf.set_font("Helvetica", "B", 18)
     pdf.set_xy(14, 10)
     pdf.cell(0, 8, "AuditorWeb - Informe de Seguridad Web")
