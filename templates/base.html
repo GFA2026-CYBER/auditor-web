@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}AuditorWeb — Escáner de Seguridad para Pymes{% endblock %}</title>
+  <title>{% block title %}AuditorWeb{% endblock %}</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --surface: #131a2a;
-      --surface-2: #1b2438;
-      --border: #26324d;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-dark: #0284c7;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
+      --bg: #090F0E;
+      --surface: #111A18;
+      --surface-2: #182522;
+      --border: #233632;
+      --text: #F0FDF4;
+      --muted: #94A3B8;
+      --accent: #10B981;
+      --accent-dark: #059669;
+      --ok: #22C55E;
+      --warn: #F59E0B;
+      --bad: #EF4444;
     }
 
     * {
@@ -26,7 +26,7 @@
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg);
       color: var(--text);
       line-height: 1.6;
@@ -35,42 +35,36 @@
       flex-direction: column;
     }
 
-    a {
-      color: var(--accent);
-      text-decoration: none;
+    .container {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
     }
 
-    a:hover {
-      text-decoration: underline;
-    }
-
+    /* Barra superior */
     header {
       border-bottom: 1px solid var(--border);
-      background-color: rgba(11, 15, 25, 0.9);
-      backdrop-filter: blur(8px);
+      background-color: rgba(9, 15, 14, 0.85);
+      backdrop-filter: blur(10px);
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 50;
     }
 
     .nav {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 1rem 1.25rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      height: 68px;
     }
 
     .brand {
+      font-size: 1.25rem;
       font-weight: 800;
-      font-size: 1.15rem;
-      letter-spacing: -0.02em;
       color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      text-decoration: none;
+      letter-spacing: -0.02em;
     }
 
     .brand span {
@@ -79,96 +73,97 @@
 
     .nav-links {
       display: flex;
-      gap: 1.25rem;
-      font-size: 0.95rem;
+      align-items: center;
+      gap: 1.5rem;
     }
 
     .nav-links a {
       color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
     }
 
     .nav-links a:hover {
       color: var(--text);
-      text-decoration: none;
     }
 
-    main {
-      flex: 1;
-      max-width: 1040px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 2rem 1.25rem 3.5rem;
-    }
-
-    .card {
-      background-color: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.5rem;
-    }
-
+    /* Botones */
     .btn {
       display: inline-block;
       background-color: var(--accent-dark);
-      color: #fff;
-      font-weight: 600;
-      border: none;
+      color: #FFFFFF;
+      border: 1px solid transparent;
+      padding: 0.7rem 1.35rem;
       border-radius: 10px;
-      padding: 0.75rem 1.4rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      text-decoration: none;
       cursor: pointer;
-      font-size: 0.98rem;
-      transition: background-color 0.15s ease;
+      transition: background-color 0.15s ease, transform 0.1s ease;
     }
 
     .btn:hover {
-      background-color: #0369a1;
-      text-decoration: none;
+      background-color: var(--accent);
     }
 
     .btn-outline {
-      background: transparent;
-      border: 1px solid var(--border);
+      background-color: transparent;
+      border-color: var(--border);
       color: var(--text);
     }
 
     .btn-outline:hover {
-      background-color: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+      background-color: rgba(16, 185, 129, 0.08);
+    }
+
+    /* Tarjeta genérica */
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+    }
+
+    main {
+      flex: 1;
+      padding: 2rem 0 4rem;
     }
 
     footer {
       border-top: 1px solid var(--border);
-      padding: 1.5rem 1.25rem;
+      padding: 1.5rem 0;
       text-align: center;
       color: var(--muted);
       font-size: 0.88rem;
-    }
-
-    @media (max-width: 640px) {
-      .nav-links {
-        gap: 0.85rem;
-        font-size: 0.88rem;
-      }
     }
   </style>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
   <header>
-    <div class="nav">
+    <div class="container nav">
       <a href="/" class="brand">Auditor<span>Web</span></a>
       <nav class="nav-links">
-        <a href="/#escaner">Escáner</a>
-        <a href="/#precios">Planes</a>
+        <a href="#escaner">Escáner</a>
+        <a href="#precios">Planes</a>
       </nav>
     </div>
   </header>
 
   <main>
-    {% block content %}{% endblock %}
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
   </main>
 
   <footer>
-    AuditorWeb — Diagnóstico rápido de SSL, cabeceras HTTP y seguridad de correo (SPF/DMARC).
+    <div class="container">
+      AuditorWeb · Auditoría pasiva de seguridad web pública (SSL, cabeceras HTTP y DNS).
+    </div>
   </footer>
 </body>
 </html>
