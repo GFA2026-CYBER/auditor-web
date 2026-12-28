@@ -4,76 +4,482 @@
 
 {% block extra_head %}
 <style>
-  .page-header {
+  .method-header {
     text-align: center;
-    padding: 2rem 0 2.5rem;
+    padding: 2.5rem 0 2.75rem;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
-  .page-header h1 {
-    font-size: clamp(1.8rem, 4vw, 2.5rem);
+
+  .method-header h1 {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    letter-spacing: -0.025em;
     margin-bottom: 0.75rem;
   }
-  .page-header p {
+
+  .method-header h1 span {
+    color: var(--accent);
+  }
+
+  .method-header p {
     color: var(--muted);
     max-width: 650px;
     margin: 0 auto;
+    font-size: 1.03rem;
   }
-  .method-stack {
+
+  /* Layout principal: línea de tiempo + consola lateral fija */
+  .method-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+    align-items: start;
+    max-width: 980px;
+    margin: 0 auto 3.5rem;
+  }
+
+  @media (min-width: 920px) {
+    .method-layout {
+      grid-template-columns: 1.25fr 0.85fr;
+    }
+  }
+
+  /* Contenedor de la línea de tiempo */
+  .timeline {
+    position: relative;
+    padding-left: 2.4rem;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    max-width: 820px;
-    margin: 0 auto;
+    gap: 2rem;
   }
-  .method-stack h2 {
-    font-size: 1.2rem;
-    margin-bottom: 0.5rem;
+
+  /* Carril gris de fondo */
+  .timeline-track {
+    position: absolute;
+    left: 11px;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    background-color: var(--border);
+    border-radius: 2px;
+  }
+
+  /* Línea verde esmeralda que crece/decrece con el scroll */
+  .timeline-progress {
+    position: absolute;
+    left: 11px;
+    top: 10px;
+    width: 2px;
+    height: 0%;
+    background: linear-gradient(180deg, var(--accent-dark), var(--accent));
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+    border-radius: 2px;
+    transition: height 0.12s linear;
+  }
+
+  /* Cada paso del recorrido */
+  .step-card {
+    position: relative;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem 1.6rem;
+    opacity: 0.38;
+    transform: translateY(10px);
+    transition:
+      opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.4s ease,
+      box-shadow 0.4s ease;
+  }
+
+  /* Nodo circular en la línea */
+  .step-node {
+    position: absolute;
+    left: -2.4rem;
+    top: 1.65rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background-color: var(--bg);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    transition: all 0.35s ease;
+  }
+
+  .step-card.is-active {
+    opacity: 1;
+    transform: translateY(0);
+    border-color: var(--accent);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(16, 185, 129, 0.18);
+  }
+
+  .step-card.is-active .step-node {
+    border-color: var(--accent);
+    background-color: rgba(16, 185, 129, 0.15);
+    color: var(--accent);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+  }
+
+  .step-card.is-done {
+    opacity: 0.72;
+    transform: translateY(0);
+  }
+
+  .step-card.is-done .step-node {
+    border-color: var(--accent-dark);
     color: var(--accent);
   }
-  .method-stack p, .method-stack li {
-    color: var(--muted);
-    font-size: 0.95rem;
+
+  .step-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
   }
-  .method-stack ul {
-    padding-left: 1.2rem;
-    margin-top: 0.5rem;
+
+  .step-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .step-pts {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+  }
+
+  .step-card h2 {
+    font-size: 1.18rem;
+    margin-bottom: 0.45rem;
+    color: var(--text);
+  }
+
+  .step-card p {
+    color: var(--muted);
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+
+  .step-card code {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--accent);
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+    font-size: 0.85rem;
+  }
+
+  /* Consola lateral fija (solo pantallas grandes) */
+  .console-wrapper {
+    display: none;
+  }
+
+  @media (min-width: 920px) {
+    .console-wrapper {
+      display: block;
+      position: sticky;
+      top: 100px;
+    }
+  }
+
+  .console-box {
+    background-color: #0b1211;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+  }
+
+  .console-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 1rem;
+    background-color: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .console-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .console-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background-color: var(--border);
+  }
+
+  .console-body {
+    padding: 1.25rem 1.2rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.82rem;
+    line-height: 1.75;
+    min-height: 230px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .console-line {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    opacity: 0.22;
+    transition: opacity 0.35s ease, color 0.35s ease;
+    color: var(--muted);
+  }
+
+  .console-line.is-shown {
+    opacity: 1;
+    color: var(--text);
+  }
+
+  .console-line .ok {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .console-line .warn {
+    color: var(--warn);
+    font-weight: 700;
+  }
+
+  .console-footer {
+    margin-top: 1.25rem;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+  }
+
+  .console-score {
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 0.92rem;
+  }
+
+  /* Bloque final de privacidad y CTA */
+  .privacy-box {
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .privacy-box h2 {
+    font-size: 1.15rem;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+
+  .privacy-box p {
+    color: var(--muted);
+    font-size: 0.93rem;
+    max-width: 640px;
+  }
+
+  @keyframes fadeUp {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<section class="page-header">
-  <h1>Cómo funciona AuditorWeb</h1>
-  <p>Auditoría pasiva, transparente y 100 % basada en información pública accesible desde cualquier navegador.</p>
+<section class="method-header">
+  <h1>Cómo analiza <span>AuditorWeb</span> un dominio</h1>
+  <p>Baja con la rueda del ratón para recorrer paso a paso lo que ocurre en segundos desde que escribes tu web hasta que obtienes la nota.</p>
 </section>
 
-<div class="method-stack">
-  <section class="card">
-    <h2>1. Qué hacemos (y qué no hacemos)</h2>
-    <p>AuditorWeb realiza una lectura pasiva idéntica a la de un visitante normal o un cliente de correo:</p>
-    <ul>
-      <li>Comprobamos la validez y caducidad del certificado SSL/TLS público.</li>
-      <li>Leemos las cabeceras HTTP de respuesta que el servidor envía por defecto.</li>
-      <li>Consultamos los registros DNS públicos (TXT) del dominio raíz para detectar SPF y DMARC.</li>
-    </ul>
-    <p style="margin-top: 0.75rem;"><strong>Nunca</strong> lanzamos pruebas intrusivas, fuerza bruta, escaneo de puertos ni intentos de acceso a paneles privados.</p>
-  </section>
+<div class="method-layout">
+  <!-- Línea de tiempo interactiva -->
+  <div class="timeline" id="timeline">
+    <div class="timeline-track" aria-hidden="true"></div>
+    <div class="timeline-progress" id="timeline-progress" aria-hidden="true"></div>
 
-  <section class="card">
-    <h2>2. Cómo se calcula la nota (0 a 100)</h2>
-    <ul>
-      <li><strong>SSL / HTTPS (20 puntos):</strong> 20 si es válido y faltan 15 días o más; 10 si caduca pronto; 0 si no es válido.</li>
-      <li><strong>Cabeceras HTTP (55 puntos):</strong> CSP (20 pts), HSTS (15 pts), X-Frame-Options (10 pts) y X-Content-Type-Options (10 pts).</li>
-      <li><strong>Seguridad de correo DNS (25 puntos):</strong> DMARC (15 pts) y SPF (10 pts) consultados siempre en el dominio raíz.</li>
-    </ul>
-  </section>
+    <article class="step-card is-active" data-step="1">
+      <div class="step-node">1</div>
+      <div class="step-meta">
+        <span class="step-tag">Paso 01 · Validación</span>
+        <span class="step-pts">Filtro seguro</span>
+      </div>
+      <h2>Entrada y comprobación de IP pública</h2>
+      <p>Cuando introduces <code>tutienda.com</code>, limpiamos el formato, resolvemos el dominio y verificamos que apunte a una IP pública real. Bloqueamos automáticamente direcciones locales o privadas.</p>
+    </article>
 
-  <section class="card">
-    <h2>3. Privacidad y uso responsable</h2>
-    <p>Solo analizamos dominios con IP pública (bloqueamos direcciones locales o privadas). Los informes PDF se generan al momento en memoria para que puedas descargarlos y compartirlos con tu equipo técnico.</p>
-  </section>
+    <article class="step-card" data-step="2">
+      <div class="step-node">2</div>
+      <div class="step-meta">
+        <span class="step-tag">Paso 02 · Cifrado</span>
+        <span class="step-pts">20 puntos</span>
+      </div>
+      <h2>Lectura del certificado SSL / TLS</h2>
+      <p>Consultamos el certificado HTTPS público igual que haría un navegador normal para comprobar si es válido, qué autoridad lo emite y cuántos días quedan antes de que caduque.</p>
+    </article>
+
+    <article class="step-card" data-step="3">
+      <div class="step-node">3</div>
+      <div class="step-meta">
+        <span class="step-tag">Paso 03 · HTTP</span>
+        <span class="step-pts">55 puntos</span>
+      </div>
+      <h2>Revisión de cabeceras de seguridad</h2>
+      <p>Leemos la respuesta HTTP estándar en busca de <code>CSP</code> (20 pts), <code>HSTS</code> (15 pts), <code>X-Frame-Options</code> (10 pts) y <code>X-Content-Type-Options</code> (10 pts). Nunca tocamos paneles privados.</p>
+    </article>
+
+    <article class="step-card" data-step="4">
+      <div class="step-node">4</div>
+      <div class="step-meta">
+        <span class="step-tag">Paso 04 · DNS</span>
+        <span class="step-pts">25 puntos</span>
+      </div>
+      <h2>Comprobación de SPF y DMARC</h2>
+      <p>Consultamos los registros DNS públicos (TXT) del dominio raíz para detectar si tu correo está protegido contra suplantación mediante <code>DMARC</code> (15 pts) y <code>SPF</code> (10 pts).</p>
+    </article>
+
+    <article class="step-card" data-step="5">
+      <div class="step-node">5</div>
+      <div class="step-meta">
+        <span class="step-tag">Paso 05 · Diagnóstico</span>
+        <span class="step-pts">0 a 100 pts</span>
+      </div>
+      <h2>Cálculo de nota e informe en PDF</h2>
+      <p>Sumamos las puntuaciones para asignar tu nota global (de <strong>A+</strong> a <strong>F</strong>), listamos los fallos encontrados y preparamos el informe PDF en memoria para que puedas descargarlo al momento.</p>
+    </article>
+  </div>
+
+  <!-- Consola fija que se actualiza al bajar o subir -->
+  <aside class="console-wrapper" aria-hidden="true">
+    <div class="console-box">
+      <div class="console-bar">
+        <div class="console-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <span>auditorweb-trace</span>
+      </div>
+      <div class="console-body">
+        <div id="console-lines">
+          <div class="console-line is-shown" data-line="1">
+            <span class="ok">[1/5]</span><span>tutienda.com → IP pública OK</span>
+          </div>
+          <div class="console-line" data-line="2">
+            <span class="ok">[2/5]</span><span>SSL válido · +20 pts</span>
+          </div>
+          <div class="console-line" data-line="3">
+            <span class="warn">[3/5]</span><span>HTTP: HSTS y X-Frame · +25/55</span>
+          </div>
+          <div class="console-line" data-line="4">
+            <span class="ok">[4/5]</span><span>DNS: SPF + DMARC · +25 pts</span>
+          </div>
+          <div class="console-line" data-line="5">
+            <span class="ok">[5/5]</span><span>PDF listo en memoria</span>
+          </div>
+        </div>
+        <div class="console-footer">
+          <span style="color: var(--muted);">Puntuación acumulada:</span>
+          <span class="console-score" id="console-score">0 / 100</span>
+        </div>
+      </div>
+    </div>
+  </aside>
 </div>
 
-<div style="text-align: center; margin-top: 2.5rem;">
+<section class="card privacy-box">
+  <div>
+    <h2>Auditoría pasiva y uso responsable</h2>
+    <p>Nunca lanzamos ataques, fuerza bruta, escaneo de puertos ni pruebas intrusivas. Todo lo que ves procede de datos públicos que cualquier navegador o servidor de correo puede consultar libremente.</p>
+  </div>
   <a href="/#escaner" class="btn">Analizar un dominio ahora</a>
-</div>
+</section>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const timeline = document.getElementById("timeline");
+    const progressLine = document.getElementById("timeline-progress");
+    const steps = Array.from(document.querySelectorAll(".step-card"));
+    const consoleLines = Array.from(document.querySelectorAll(".console-line"));
+    const consoleScore = document.getElementById("console-score");
+
+    const scoreByStep = {
+      1: "0 / 100",
+      2: "20 / 100",
+      3: "45 / 100",
+      4: "70 / 100",
+      5: "70 / 100 · Nota B"
+    };
+
+    const updateTimeline = () => {
+      const triggerY = window.innerHeight * 0.48;
+      let activeIndex = 0;
+
+      steps.forEach((step, idx) => {
+        const rect = step.getBoundingClientRect();
+        if (rect.top <= triggerY) {
+          activeIndex = idx;
+        }
+      });
+
+      const activeStepNum = activeIndex + 1;
+
+      // Actualiza estado visual de cada tarjeta
+      steps.forEach((step, idx) => {
+        step.classList.remove("is-active", "is-done");
+        if (idx === activeIndex) {
+          step.classList.add("is-active");
+        } else if (idx < activeIndex) {
+          step.classList.add("is-done");
+        }
+      });
+
+      // Actualiza la consola lateral fija
+      consoleLines.forEach((line, idx) => {
+        if (idx <= activeIndex) {
+          line.classList.add("is-shown");
+        } else {
+          line.classList.remove("is-shown");
+        }
+      });
+
+      if (consoleScore) {
+        consoleScore.textContent = scoreByStep[activeStepNum] || "0 / 100";
+      }
+
+      // Actualiza la altura de la línea verde vertical
+      const timelineHeight = timeline.offsetHeight - 20;
+      const pct = steps.length > 1 ? activeIndex / (steps.length - 1) : 1;
+      progressLine.style.height = `${Math.round(pct * timelineHeight)}px`;
+    };
+
+    window.addEventListener("scroll", updateTimeline, { passive: true });
+    window.addEventListener("resize", updateTimeline);
+    updateTimeline();
+  });
+</script>
 {% endblock %}
