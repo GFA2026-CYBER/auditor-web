@@ -1,5 +1,7 @@
-from flask import Flask, render_template, request
+import io
+from flask import Flask, render_template, request, send_file
 from scanner import escanear_dominio
+from pdf_report import generar_pdf_informe
 
 app = Flask(__name__)
 
@@ -20,6 +22,23 @@ def index():
             error = "Ocurrió un error inesperado al analizar el dominio."
 
     return render_template("index.html", resultado=resultado, error=error, dominio_input=dominio_input)
+
+
+@app.route("/descargar-pdf", methods=["POST"])
+def descargar_pdf():
+    dominio = request.form.get("dominio", "").strip()
+    try:
+        resultado = escanear_dominio(dominio)
+        pdf_bytes = generar_pdf_informe(resultado)
+        nombre_archivo = f"informe-{resultado['dominio']}.pdf"
+        return send_file(
+            io.BytesIO(pdf_bytes),
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name=nombre_archivo,
+        )
+    except Exception:
+        return "No se pudo generar el PDF para este dominio.", 400
 
 
 if __name__ == "__main__":
