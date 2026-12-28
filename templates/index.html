@@ -223,7 +223,7 @@
   /* Resultados */
   .results-section {
     margin: 1.5rem 0 4rem;
-    scroll-margin-top: 24px;
+    scroll-margin-top: 96px;
     position: relative;
     overflow: hidden;
     border-top: 2px solid var(--plan-accent);
@@ -236,7 +236,6 @@
     box-shadow: 0 18px 50px rgba(234, 179, 8, 0.11);
   }
 
-  /* Destello sutil superior en planes de pago */
   .plan-scope.is-basico .results-section::after,
   .plan-scope.is-agencia .results-section::after {
     content: "";
@@ -508,7 +507,7 @@
   .blur-overlay p { font-size: 0.88rem; color: var(--muted); max-width: 420px; margin-bottom: 1rem; }
 
   /* Planes */
-  .pricing-section { padding: 5rem 0 4rem; min-height: 75vh; }
+  .pricing-section { padding: 5rem 0 4rem; min-height: 60vh; }
   .pricing-header {
     text-align: center;
     margin-bottom: 2.75rem;
@@ -548,6 +547,13 @@
   .pricing-section.is-visible .price-card:nth-child(2) { transition-delay: 0.25s; }
   .pricing-section.is-visible .price-card:nth-child(3) { transition-delay: 0.4s; }
 
+  .price-card.is-muted-plan {
+    opacity: 0.55;
+  }
+  .pricing-section.is-visible .price-card.is-muted-plan {
+    opacity: 0.55;
+  }
+
   .price-card.is-highlighted {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3), 0 16px 40px rgba(16, 185, 129, 0.12);
@@ -569,7 +575,12 @@
     pointer-events: none;
     transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .price-card.is-highlighted .badge-pop { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .price-card.is-highlighted .badge-pop,
+  .badge-pop.is-always-on {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
   .price-card h3 { font-size: 1.15rem; margin-bottom: 0.35rem; }
   .price-desc { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
   .price-amount { font-size: 2.2rem; font-weight: 800; margin-bottom: 1.25rem; }
@@ -578,6 +589,38 @@
   .price-features li { padding: 0.4rem 0; color: var(--text); }
   .price-features li.off { color: var(--muted); text-decoration: line-through; opacity: 0.65; }
   .price-card .btn { text-align: center; width: 100%; }
+
+  .btn-disabled {
+    display: inline-block;
+    text-align: center;
+    width: 100%;
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: var(--muted);
+    cursor: default;
+  }
+
+  /* Tarjeta exclusiva de suscripción activa para Agencia */
+  .agency-active-card {
+    max-width: 780px;
+    margin: 0 auto;
+    background: linear-gradient(145deg, rgba(17, 26, 24, 0.96), rgba(15, 23, 42, 0.95));
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 16px;
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    box-shadow: 0 18px 45px rgba(234, 179, 8, 0.08);
+  }
+  .agency-active-card h3 { font-size: 1.25rem; margin-bottom: 0.35rem; color: #fde047; }
+  .agency-active-card p { color: var(--muted); font-size: 0.92rem; max-width: 460px; }
 
   /* Botón flotante privado de admin */
   .admin-switcher {
@@ -655,11 +698,14 @@
       <div class="alert-error">{{ error }}</div>
     {% endif %}
 
-    <a href="#precios" class="scroll-hint">Desliza para ver planes ↓</a>
+    {% if plan_activo == 'agencia' %}
+      <a href="#precios" class="scroll-hint">Ver estado de tu plan ↓</a>
+    {% else %}
+      <a href="#precios" class="scroll-hint">Desliza para ver planes ↓</a>
+    {% endif %}
   </section>
 
   {% if plan_activo == 'agencia' %}
-    <!-- Ventana extra exclusiva de Agencia: Multi-dominio -->
     <section class="agency-panel">
       <div class="agency-head">
         <h3>Panel Multi-dominio · Mis webs vigiladas</h3>
@@ -875,59 +921,120 @@
     </section>
   {% endif %}
 
-  <section id="precios" class="pricing-section">
-    <div class="pricing-header">
-      <h2>Planes sencillos y transparentes</h2>
-      <p>Empieza gratis y protege tu dominio antes de que ocurra un susto.</p>
-    </div>
-
-    <div class="pricing-grid">
-      <div class="price-card">
-        <h3>Gratis</h3>
-        <p class="price-desc">Diagnóstico rápido para comprobar tu estado actual.</p>
-        <div class="price-amount">0 € <span>/ siempre</span></div>
-        <ul class="price-features">
-          <li>✓ Nota global A+ a F</li>
-          <li>✓ Revisión de SSL, cabeceras y DNS</li>
-          <li>✓ Lista de fallos detectados</li>
-          <li class="off">Código exacto para arreglarlo</li>
-          <li class="off">Informe PDF descargable</li>
-          <li class="off">Búsqueda de filtraciones (breaches)</li>
-        </ul>
-        <a href="#escaner" class="btn btn-outline">Probar gratis</a>
+  <section id="precios" class="pricing-section" data-plan="{{ plan_activo }}">
+    {% if plan_activo == 'agencia' %}
+      <!-- En Agencia ya tienes el plan más alto: tarjeta de estado + opción a medida -->
+      <div class="agency-active-card">
+        <div>
+          <h3>✓ Tienes el plan Pro / Agencia activo</h3>
+          <p>Tienes desbloqueado el escáner profundo, los informes PDF de marca blanca y la vigilancia de hasta 10 dominios simultáneos.</p>
+        </div>
+        <a href="#escaner" class="btn btn-outline">Escanear otro dominio</a>
+      </div>
+    {% elif plan_activo == 'basico' %}
+      <div class="pricing-header">
+        <h2>Tu suscripción actual</h2>
+        <p>Estás en el plan <strong>Básico Pyme</strong>. Puedes subir a Pro / Agencia cuando necesites gestionar múltiples dominios.</p>
       </div>
 
-      <div class="price-card" id="plan-basico">
-        <div class="badge-pop">Más elegido</div>
-        <h3>Básico Pyme</h3>
-        <p class="price-desc">Todo lo necesario para blindar la web de tu negocio.</p>
-        <div class="price-amount">9 € <span>/ mes</span></div>
-        <ul class="price-features">
-          <li>✓ Todo lo del plan Gratis</li>
-          <li>✓ Código listo para copiar y pegar</li>
-          <li>✓ Informe profesional en PDF</li>
-          <li>✓ Chequeo de filtraciones (1 dominio)</li>
-          <li>✓ Vigilancia mensual + alertas por correo</li>
-          <li class="off">Informes PDF de marca blanca</li>
-        </ul>
-        <a href="#escaner" class="btn">Empezar con Básico</a>
+      <div class="pricing-grid">
+        <div class="price-card is-muted-plan">
+          <h3>Gratis</h3>
+          <p class="price-desc">Diagnóstico rápido para comprobar tu estado actual.</p>
+          <div class="price-amount">0 € <span>/ siempre</span></div>
+          <ul class="price-features">
+            <li>✓ Nota global A+ a F</li>
+            <li>✓ Revisión de SSL, cabeceras y DNS</li>
+            <li>✓ Lista de fallos detectados</li>
+          </ul>
+          <span class="btn-disabled">Incluido en tu plan</span>
+        </div>
+
+        <div class="price-card is-highlighted" id="plan-basico">
+          <div class="badge-pop is-always-on">Plan actual</div>
+          <h3>Básico Pyme</h3>
+          <p class="price-desc">Todo lo necesario para blindar la web de tu negocio.</p>
+          <div class="price-amount">9 € <span>/ mes</span></div>
+          <ul class="price-features">
+            <li>✓ Todo lo del plan Gratis</li>
+            <li>✓ Código listo para copiar y pegar</li>
+            <li>✓ Informe profesional en PDF</li>
+            <li>✓ Chequeo de filtraciones (1 dominio)</li>
+            <li>✓ Vigilancia mensual + alertas por correo</li>
+            <li class="off">Informes PDF de marca blanca</li>
+          </ul>
+          <span class="btn-disabled">Tu plan activo</span>
+        </div>
+
+        <div class="price-card">
+          <h3>Pro / Agencia</h3>
+          <p class="price-desc">Para freelancers y agencias que gestionan varias webs.</p>
+          <div class="price-amount">29 € <span>/ mes</span></div>
+          <ul class="price-features">
+            <li>✓ Todo lo del plan Básico</li>
+            <li>✓ Hasta 10 dominios vigilados</li>
+            <li>✓ Escaneo continuo semanal</li>
+            <li>✓ Chequeo de filtraciones (10 dominios)</li>
+            <li>✓ Alertas prioritarias en tiempo real</li>
+            <li>✓ Informes PDF de marca blanca</li>
+          </ul>
+          <a href="#escaner" class="btn">Mejorar a Pro</a>
+        </div>
+      </div>
+    {% else %}
+      <div class="pricing-header">
+        <h2>Planes sencillos y transparentes</h2>
+        <p>Empieza gratis y protege tu dominio antes de que ocurra un susto.</p>
       </div>
 
-      <div class="price-card">
-        <h3>Pro / Agencia</h3>
-        <p class="price-desc">Para freelancers y agencias que gestionan varias webs.</p>
-        <div class="price-amount">29 € <span>/ mes</span></div>
-        <ul class="price-features">
-          <li>✓ Todo lo del plan Básico</li>
-          <li>✓ Hasta 10 dominios vigilados</li>
-          <li>✓ Escaneo continuo semanal</li>
-          <li>✓ Chequeo de filtraciones (10 dominios)</li>
-          <li>✓ Alertas prioritarias en tiempo real</li>
-          <li>✓ Informes PDF de marca blanca</li>
-        </ul>
-        <a href="#escaner" class="btn btn-outline">Elegir Pro</a>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>Gratis</h3>
+          <p class="price-desc">Diagnóstico rápido para comprobar tu estado actual.</p>
+          <div class="price-amount">0 € <span>/ siempre</span></div>
+          <ul class="price-features">
+            <li>✓ Nota global A+ a F</li>
+            <li>✓ Revisión de SSL, cabeceras y DNS</li>
+            <li>✓ Lista de fallos detectados</li>
+            <li class="off">Código exacto para arreglarlo</li>
+            <li class="off">Informe PDF descargable</li>
+            <li class="off">Búsqueda de filtraciones (breaches)</li>
+          </ul>
+          <a href="#escaner" class="btn btn-outline">Probar gratis</a>
+        </div>
+
+        <div class="price-card" id="plan-basico">
+          <div class="badge-pop">Más elegido</div>
+          <h3>Básico Pyme</h3>
+          <p class="price-desc">Todo lo necesario para blindar la web de tu negocio.</p>
+          <div class="price-amount">9 € <span>/ mes</span></div>
+          <ul class="price-features">
+            <li>✓ Todo lo del plan Gratis</li>
+            <li>✓ Código listo para copiar y pegar</li>
+            <li>✓ Informe profesional en PDF</li>
+            <li>✓ Chequeo de filtraciones (1 dominio)</li>
+            <li>✓ Vigilancia mensual + alertas por correo</li>
+            <li class="off">Informes PDF de marca blanca</li>
+          </ul>
+          <a href="#escaner" class="btn">Empezar con Básico</a>
+        </div>
+
+        <div class="price-card">
+          <h3>Pro / Agencia</h3>
+          <p class="price-desc">Para freelancers y agencias que gestionan varias webs.</p>
+          <div class="price-amount">29 € <span>/ mes</span></div>
+          <ul class="price-features">
+            <li>✓ Todo lo del plan Básico</li>
+            <li>✓ Hasta 10 dominios vigilados</li>
+            <li>✓ Escaneo continuo semanal</li>
+            <li>✓ Chequeo de filtraciones (10 dominios)</li>
+            <li>✓ Alertas prioritarias en tiempo real</li>
+            <li>✓ Informes PDF de marca blanca</li>
+          </ul>
+          <a href="#escaner" class="btn btn-outline">Elegir Pro</a>
+        </div>
       </div>
-    </div>
+    {% endif %}
   </section>
 
   {% if es_admin %}
@@ -955,31 +1062,33 @@
     const basico = document.getElementById("plan-basico");
     let destacadoProgramado = false;
 
-    const activarPlanes = () => {
-      pricing.classList.add("is-visible");
-      if (!destacadoProgramado) {
-        destacadoProgramado = true;
-        setTimeout(() => {
-          basico.classList.add("is-highlighted");
-        }, 3000);
-      }
-    };
+    if (pricing) {
+      const activarPlanes = () => {
+        pricing.classList.add("is-visible");
+        if (pricing.dataset.plan === "gratis" && basico && !destacadoProgramado) {
+          destacadoProgramado = true;
+          setTimeout(() => {
+            basico.classList.add("is-highlighted");
+          }, 3000);
+        }
+      };
 
-    if ("IntersectionObserver" in window) {
-      const observer = new IntersectionObserver(
-        (entries, obs) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              activarPlanes();
-              obs.unobserve(entry.target);
-            }
-          });
-        },
-        { threshold: 0.2 }
-      );
-      observer.observe(pricing);
-    } else {
-      activarPlanes();
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(
+          (entries, obs) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                activarPlanes();
+                obs.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.2 }
+        );
+        observer.observe(pricing);
+      } else {
+        activarPlanes();
+      }
     }
 
     // Conteo rápido de la nota en planes Básico y Agencia
