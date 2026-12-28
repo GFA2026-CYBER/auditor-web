@@ -9,6 +9,19 @@
     padding: 2rem 0 2.5rem;
   }
 
+  .hero-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(17, 26, 24, 0.9));
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    margin-bottom: 1.25rem;
+  }
+
   .hero h1 {
     font-size: clamp(2rem, 5vw, 3rem);
     line-height: 1.15;
@@ -45,10 +58,12 @@
     color: var(--text);
     font-size: 1rem;
     outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .scan-form input[type="text"]:focus {
     border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
   }
 
   .alert-error {
@@ -209,8 +224,8 @@
     margin-top: 1.25rem;
     padding: 1rem 1.25rem;
     border-radius: 12px;
-    background: linear-gradient(90deg, rgba(2, 132, 199, 0.2), rgba(56, 189, 248, 0.08));
-    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), rgba(5, 150, 105, 0.06));
+    border: 1px solid rgba(16, 185, 129, 0.35);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -257,8 +272,8 @@
 
   .price-card.featured {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
-    background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), var(--surface) 45%);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.06), var(--surface) 45%);
   }
 
   .badge-pop {
@@ -326,6 +341,14 @@
 
 {% block content %}
 <section id="escaner" class="hero">
+  <div class="hero-brand">
+    <svg width="40" height="40" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M24 4L8 10V22C8 32.5 14.8 41.9 24 44C33.2 41.9 40 32.5 40 22V10L24 4Z"
+            fill="#111A18" stroke="#10B981" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M17 24.5L21.5 29L31.5 19" stroke="#10B981" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
   <h1>¿Qué nota de seguridad tiene <span>tu web</span>?</h1>
   <p>Analiza en segundos el certificado SSL, las cabeceras HTTP y la protección contra suplantación de correo (SPF y DMARC). Sin registro.</p>
 
@@ -343,7 +366,6 @@
     <div class="alert-error">{{ error }}</div>
   {% endif %}
 </section>
-
 
 {% if resultado %}
   {% set nota_class = 'grade-good' if resultado.nota in ['A+', 'A'] else ('grade-mid' if resultado.nota in ['B', 'C'] else 'grade-bad') %}
