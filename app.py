@@ -41,5 +41,20 @@ def descargar_pdf():
         return "No se pudo generar el PDF para este dominio.", 400
 
 
+@app.route("/guia")
+def guia():
+    return render_template("guia.html")
+
+
+@app.route("/metodologia")
+def metodologia():
+    return render_template("metodologia.html")
+
+
+@app.route("/ejemplos")
+def ejemplos():
+    return render_template("ejemplos.html")
+
+
 if __name__ == "__main__":
     app.run(debug=True)
