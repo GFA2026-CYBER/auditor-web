@@ -1,108 +1,438 @@
 {% extends "base.html" %}
 
-{% block title %}Casos reales — AuditorWeb{% endblock %}
+{% block title %}Caso real: de 30 a 100 — AuditorWeb{% endblock %}
 
 {% block extra_head %}
 <style>
-  .page-header {
-    text-align: center;
-    padding: 2rem 0 2.5rem;
+  /* Anulamos el padding lateral/vertical del main solo en esta escena si hiciera falta */
+  .story-wrapper {
+    position: relative;
+    height: 360vh; /* Duración total del scroll */
+    margin-top: -1rem;
   }
-  .page-header h1 {
-    font-size: clamp(1.8rem, 4vw, 2.5rem);
-    margin-bottom: 0.75rem;
-  }
-  .page-header p {
-    color: var(--muted);
-    max-width: 650px;
-    margin: 0 auto;
-  }
-  .compare-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1.5rem;
-    max-width: 860px;
-    margin: 0 auto;
-  }
-  .example-top {
+
+  .story-sticky {
+    position: sticky;
+    top: 68px;
+    height: calc(100vh - 68px);
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    margin-bottom: 1rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--border);
+    justify-content: center;
+    overflow: hidden;
+    padding: 1.5rem 1rem;
   }
-  .example-score {
-    font-size: 1.8rem;
-    font-weight: 800;
-    padding: 0.35rem 0.8rem;
-    border-radius: 12px;
+
+  /* Barra sutil de progreso abajo del todo */
+  .story-progress {
+    position: absolute;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(260px, 70%);
+    height: 3px;
+    background: rgba(35, 54, 50, 0.8);
+    border-radius: 999px;
+    overflow: hidden;
   }
-  .score-a {
-    background: rgba(34, 197, 94, 0.14);
-    color: #86efac;
-    border: 1px solid var(--ok);
+
+  .story-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent-dark), var(--accent));
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
   }
-  .score-f {
-    background: rgba(239, 68, 68, 0.14);
+
+  .scroll-cue {
+    position: absolute;
+    bottom: 2.2rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    transition: opacity 0.3s ease;
+  }
+
+  /* Escena 1: El 30 inicial */
+  .score-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .big-score {
+    font-size: clamp(6.5rem, 22vw, 13rem);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    user-select: none;
+    position: relative;
+  }
+
+  .big-score.is-bad {
+    color: #ef4444;
+    text-shadow: 0 0 60px rgba(239, 68, 68, 0.25);
+  }
+
+  .big-score.is-good {
+    color: var(--accent);
+    text-shadow: 0 0 70px rgba(16, 185, 129, 0.3);
+  }
+
+  .big-grade {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 0.25rem 0.8rem;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+  }
+
+  .big-grade.is-bad {
     color: #fca5a5;
-    border: 1px solid var(--bad);
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
   }
-  .example-list {
-    list-style: none;
-    font-size: 0.93rem;
+
+  .big-grade.is-good {
+    color: #86efac;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.45);
   }
-  .example-list li {
-    padding: 0.45rem 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+
+  /* Escena 2: El bloque de código dentro del "3" */
+  .code-stage {
+    position: relative;
+    width: min(740px, 96%);
+    opacity: 0;
+    transform: scale(0.75);
+    will-change: transform, opacity;
+    z-index: 2;
   }
-  .example-list li:last-child {
-    border-bottom: none;
+
+  .code-window {
+    background: #0b1211;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .code-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 1rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .code-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .code-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  .code-body {
+    padding: 1.2rem 1.25rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: clamp(0.74rem, 1.5vw, 0.86rem);
+    line-height: 1.85;
+  }
+
+  .code-line {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .code-num {
+    color: #475569;
+    user-select: none;
+    min-width: 1.5rem;
+    text-align: right;
+  }
+
+  .code-base {
+    color: #94a3b8;
+  }
+
+  /* Huecos vacíos que se rellenan al hacer scroll */
+  .code-slot {
+    position: relative;
+    border-radius: 6px;
+    padding: 0.1rem 0.55rem;
+    border: 1px dashed rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.06);
+    color: #fca5a5;
+    transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .code-slot .slot-fix {
+    display: none;
+  }
+
+  .code-slot.is-fixed {
+    border-style: solid;
+    border-color: rgba(16, 185, 129, 0.55);
+    background: rgba(16, 185, 129, 0.12);
+    color: #86efac;
+  }
+
+  .code-slot.is-fixed .slot-empty {
+    display: none;
+  }
+
+  .code-slot.is-fixed .slot-fix {
+    display: inline;
+  }
+
+  /* Textos breves que aparecen debajo en cada fase */
+  .caption-box {
+    position: relative;
+    margin-top: 1.75rem;
+    min-height: 3.6rem;
+    max-width: 580px;
+    text-align: center;
+    z-index: 4;
+  }
+
+  .story-caption {
+    position: absolute;
+    inset: 0;
+    color: var(--text);
+    font-size: clamp(0.95rem, 2vw, 1.08rem);
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    pointer-events: none;
+  }
+
+  .story-caption span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .story-caption.is-active {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Botón final al llegar al 100 */
+  .final-cta {
+    margin-top: 1.5rem;
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+
+  .final-cta.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<section class="page-header">
-  <h1>Gran empresa vs. negocio local</h1>
-  <p>Una comparativa real (anonimizada) de lo que suele encontrarse al pasar una web por AuditorWeb.</p>
+<section class="story-wrapper" id="story-wrapper">
+  <div class="story-sticky">
+
+    <!-- Fase inicial: Nota 30 -->
+    <div class="score-stage" id="stage-bad">
+      <div class="big-score is-bad">30</div>
+      <div class="big-grade is-bad">NOTA F · NEGOCIO LOCAL</div>
+    </div>
+
+    <!-- Fase intermedia: Código dentro del 3 -->
+    <div class="code-stage" id="stage-code">
+      <div class="code-window">
+        <div class="code-bar">
+          <div class="code-dots"><span></span><span></span><span></span></div>
+          <span>servidor-web &amp; dns.conf</span>
+        </div>
+        <div class="code-body">
+          <div class="code-line">
+            <span class="code-num">1</span>
+            <span class="code-base">ssl_certificate /etc/ssl/live/dominio.pem;</span>
+          </div>
+          <div class="code-line">
+            <span class="code-num">2</span>
+            <span class="code-slot" data-fix-at="0.62">
+              <span class="slot-empty"># [falta] Strict-Transport-Security</span>
+              <span class="slot-fix">add_header Strict-Transport-Security "max-age=31536000";</span>
+            </span>
+          </div>
+          <div class="code-line">
+            <span class="code-num">3</span>
+            <span class="code-slot" data-fix-at="0.67">
+              <span class="slot-empty"># [falta] Content-Security-Policy</span>
+              <span class="slot-fix">add_header Content-Security-Policy "default-src 'self'";</span>
+            </span>
+          </div>
+          <div class="code-line">
+            <span class="code-num">4</span>
+            <span class="code-slot" data-fix-at="0.72">
+              <span class="slot-empty"># [falta] X-Frame-Options</span>
+              <span class="slot-fix">add_header X-Frame-Options "DENY";</span>
+            </span>
+          </div>
+          <div class="code-line">
+            <span class="code-num">5</span>
+            <span class="code-slot" data-fix-at="0.77">
+              <span class="slot-empty"># [falta] TXT _dmarc (correo)</span>
+              <span class="slot-fix">_dmarc TXT "v=DMARC1; p=reject; rua=mailto:sec@web.es"</span>
+            </span>
+          </div>
+          <div class="code-line">
+            <span class="code-num">6</span>
+            <span class="code-slot" data-fix-at="0.81">
+              <span class="slot-empty"># [falta] TXT SPF (correo)</span>
+              <span class="slot-fix">@ TXT "v=spf1 include:_spf.proveedor.com -all"</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fase final: Nota 100 -->
+    <div class="score-stage" id="stage-good" style="opacity: 0; transform: scale(1.15);">
+      <div class="big-score is-good">100</div>
+      <div class="big-grade is-good">NOTA A+ · DOMINIO PROTEGIDO</div>
+      <div class="final-cta" id="final-cta">
+        <a href="/#escaner" class="btn">Comprobar mi web gratis</a>
+      </div>
+    </div>
+
+    <!-- Textos explicativos breves que cambian con el scroll -->
+    <div class="caption-box">
+      <p class="story-caption is-active" data-phase="1">
+        Así suele empezar una web sin revisar: solo un SSL básico y <strong>70 puntos perdidos</strong> en defensas.
+      </p>
+      <p class="story-caption" data-phase="2">
+        Si entramos en la configuración real, aparecen los <strong>huecos vacíos</strong> en cabeceras HTTP y correo DNS.
+      </p>
+      <p class="story-caption" data-phase="3">
+        Con AuditorWeb cubres cada hueco con <span>código listo para copiar y pegar</span> en tu servidor o DNS.
+      </p>
+      <p class="story-caption" data-phase="4">
+        Al volver atrás, el resultado ya no es un 30: tu web pasa a <span>100/100 (A+)</span>.
+      </p>
+    </div>
+
+    <div class="scroll-cue" id="scroll-cue">Baja con la rueda para entrar en la nota ↓</div>
+
+    <div class="story-progress" aria-hidden="true">
+      <div class="story-progress-bar" id="story-progress-bar"></div>
+    </div>
+  </div>
 </section>
 
-<div class="compare-grid">
-  <section class="card">
-    <div class="example-top">
-      <div>
-        <h2>Gran comercio online</h2>
-        <p style="color: var(--muted); font-size: 0.9rem;">Configuración mantenida por equipo técnico</p>
-      </div>
-      <div class="example-score score-a">A+ · 100</div>
-    </div>
-    <ul class="example-list">
-      <li>✓ Certificado SSL válido</li>
-      <li>✓ HSTS, CSP, X-Frame-Options y X-Content-Type-Options activos</li>
-      <li>✓ Registro SPF configurado en el dominio raíz</li>
-      <li>✓ Registro DMARC activo contra suplantación</li>
-    </ul>
-  </section>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const wrapper = document.getElementById("story-wrapper");
+    const stageBad = document.getElementById("stage-bad");
+    const stageCode = document.getElementById("stage-code");
+    const stageGood = document.getElementById("stage-good");
+    const finalCta = document.getElementById("final-cta");
+    const progressBar = document.getElementById("story-progress-bar");
+    const scrollCue = document.getElementById("scroll-cue");
+    const slots = Array.from(document.querySelectorAll(".code-slot"));
+    const captions = Array.from(document.querySelectorAll(".story-caption"));
 
-  <section class="card">
-    <div class="example-top">
-      <div>
-        <h2>Negocio local (ejemplo)</h2>
-        <p style="color: var(--muted); font-size: 0.9rem;">Web de plantilla sin revisión de seguridad</p>
-      </div>
-      <div class="example-score score-f">F · 30</div>
-    </div>
-    <ul class="example-list">
-      <li>✓ Certificado SSL básico activo</li>
-      <li>✗ Faltan cabeceras de seguridad HTTP</li>
-      <li>✗ Sin registro SPF en el DNS</li>
-      <li>✗ Sin registro DMARC (riesgo de suplantación de correo)</li>
-    </ul>
-  </section>
-</div>
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 
-<div style="text-align: center; margin-top: 2.5rem;">
-  <a href="/#escaner" class="btn">Comprobar en qué lado está tu web</a>
-</div>
+    const updateStory = () => {
+      const rect = wrapper.getBoundingClientRect();
+      const maxScroll = wrapper.offsetHeight - window.innerHeight;
+      const scrolled = clamp(-rect.top, 0, maxScroll);
+      const p = maxScroll > 0 ? scrolled / maxScroll : 0;
+
+      // Barra de progreso inferior
+      progressBar.style.width = `${(p * 100).toFixed(1)}%`;
+      scrollCue.style.opacity = p < 0.08 ? "1" : "0";
+
+      // 1) 0.00 -> 0.28: Zoom hacia dentro del "30" hasta desaparecer
+      const badProgress = clamp(p / 0.28, 0, 1);
+      stageBad.style.opacity = String(1 - badProgress);
+      stageBad.style.transform = `scale(${1 + badProgress * 1.9})`;
+
+      // 2) 0.18 -> 0.88: Aparece el código, se mantiene, y luego hace zoom out
+      if (p < 0.18) {
+        stageCode.style.opacity = "0";
+        stageCode.style.transform = "scale(0.75)";
+      } else if (p < 0.34) {
+        const enter = clamp((p - 0.18) / 0.16, 0, 1);
+        stageCode.style.opacity = String(enter);
+        stageCode.style.transform = `scale(${0.75 + enter * 0.25})`;
+      } else if (p <= 0.82) {
+        stageCode.style.opacity = "1";
+        stageCode.style.transform = "scale(1)";
+      } else {
+        const exit = clamp((p - 0.82) / 0.12, 0, 1);
+        stageCode.style.opacity = String(1 - exit);
+        stageCode.style.transform = `scale(${1 - exit * 0.3})`;
+      }
+
+      // 3) 0.62 -> 0.81: Se rellenan los huecos con código seguro
+      slots.forEach((slot) => {
+        const threshold = parseFloat(slot.dataset.fixAt || "0.7");
+        if (p >= threshold) {
+          slot.classList.add("is-fixed");
+        } else {
+          slot.classList.remove("is-fixed");
+        }
+      });
+
+      // 4) 0.84 -> 1.00: Aparece el "100" alejándose suavemente
+      const goodProgress = clamp((p - 0.84) / 0.14, 0, 1);
+      stageGood.style.opacity = String(goodProgress);
+      stageGood.style.transform = `scale(${1.22 - goodProgress * 0.22})`;
+
+      if (p >= 0.92) {
+        finalCta.classList.add("is-visible");
+      } else {
+        finalCta.classList.remove("is-visible");
+      }
+
+      // 5) Texto breve activo según el tramo de scroll
+      let activePhase = "1";
+      if (p >= 0.84) activePhase = "4";
+      else if (p >= 0.58) activePhase = "3";
+      else if (p >= 0.24) activePhase = "2";
+
+      captions.forEach((cap) => {
+        cap.classList.toggle("is-active", cap.dataset.phase === activePhase);
+      });
+    };
+
+    window.addEventListener("scroll", updateStory, { passive: true });
+    window.addEventListener("resize", updateStory);
+    updateStory();
+  });
+</script>
 {% endblock %}
