@@ -6,77 +6,70 @@
 <style>
   .hero {
     text-align: center;
-    padding: 2.5rem 0 2.5rem;
+    padding: 3.5rem 0 3rem;
     position: relative;
-    z-index: 1;
   }
 
-  .hero > *:not(.tile-fx) {
-    position: relative;
-    z-index: 2;
-  }
-
-  /* Escena sutil de amenaza/brecha en las baldosas */
-  .tile-fx {
+  /* Tarjetas fantasma laterales minimalistas (estilo Linear / Vercel) */
+  .ghost-tag {
+    display: none;
     position: absolute;
-    inset: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    background: rgba(17, 26, 24, 0.72);
+    border: 1px solid rgba(35, 54, 50, 0.9);
+    border-radius: 8px;
+    padding: 0.45rem 0.75rem;
+    backdrop-filter: blur(6px);
+    align-items: center;
+    gap: 0.5rem;
     pointer-events: none;
-    overflow: hidden;
-    z-index: 0;
-  }
-
-  /* Pulso que cruza de izquierda a derecha una sola vez */
-  .threat-pulse {
-    position: absolute;
-    top: 38%;
-    left: -120px;
-    width: 110px;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #ef4444, #fca5a5);
-    box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+    user-select: none;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     opacity: 0;
-    animation: crossGrid 2.2s cubic-bezier(0.22, 1, 0.36, 1) 0.4s forwards;
+    animation: ghostIn 0.8s ease forwards, ghostFloat 6s ease-in-out infinite;
   }
 
-  /* Pequeño nodo "brecha" que se queda en las baldosas de la derecha */
-  .breach-cluster {
-    position: absolute;
-    top: 28%;
-    right: 6%;
-    width: 120px;
-    height: 120px;
-    opacity: 0;
-    animation: revealCluster 0.6s ease 2.1s forwards;
+  .ghost-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--accent);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
   }
 
-  .broken-tile {
-    position: absolute;
-    width: 38px;
-    height: 38px;
-    border: 1px solid rgba(239, 68, 68, 0.45);
-    background: rgba(239, 68, 68, 0.08);
-    box-shadow: 0 0 18px rgba(239, 68, 68, 0.16);
+  .ghost-left {
+    top: 26%;
+    left: 0;
+    animation-delay: 0.2s, 0.2s;
   }
 
-  .broken-tile.t1 { top: 0; left: 40px; }
-  .broken-tile.t2 { top: 40px; left: 0; }
-  .broken-tile.t3 { top: 40px; left: 40px; background: rgba(239, 68, 68, 0.14); }
-  .broken-tile.t4 { top: 80px; left: 40px; border-color: rgba(239, 68, 68, 0.28); }
-
-  @keyframes crossGrid {
-    0%   { left: -120px; opacity: 0; }
-    15%  { opacity: 1; }
-    85%  { opacity: 1; }
-    100% { left: 92%; opacity: 0; }
+  .ghost-right {
+    top: 52%;
+    right: 0;
+    animation-delay: 0.45s, 1.5s;
   }
 
-  @keyframes revealCluster {
-    0%   { opacity: 0; transform: scale(0.92); }
-    100% { opacity: 1; transform: scale(1); }
+  @media (min-width: 1024px) {
+    .ghost-tag {
+      display: inline-flex;
+    }
+  }
+
+  @keyframes ghostIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 0.82; transform: translateY(0); }
+  }
+
+  @keyframes ghostFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-5px); }
   }
 
   .hero h1 {
-    font-size: clamp(2rem, 5vw, 3rem);
+    font-size: clamp(2rem, 5vw, 3.1rem);
     line-height: 1.15;
     letter-spacing: -0.03em;
     margin-bottom: 1rem;
@@ -88,9 +81,9 @@
 
   .hero p {
     color: var(--muted);
-    max-width: 620px;
+    max-width: 600px;
     margin: 0 auto 2rem;
-    font-size: 1.08rem;
+    font-size: 1.06rem;
   }
 
   .scan-form {
@@ -128,6 +121,56 @@
     border: 1px solid rgba(239, 68, 68, 0.4);
     color: #fca5a5;
     font-size: 0.95rem;
+  }
+
+  /* Efecto suave al hacer scroll */
+  .reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .reveal-delay-1 { transition-delay: 0.08s; }
+  .reveal-delay-2 { transition-delay: 0.16s; }
+  .reveal-delay-3 { transition-delay: 0.24s; }
+
+  /* Fila minimalista de información técnica */
+  .info-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 2.5rem 0 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid rgba(35, 54, 50, 0.7);
+  }
+
+  .info-item {
+    padding: 0.5rem 0.25rem;
+  }
+
+  .info-item .info-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+  }
+
+  .info-item h3 {
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .info-item p {
+    font-size: 0.88rem;
+    color: var(--muted);
   }
 
   /* Resultados */
@@ -289,7 +332,7 @@
 
   /* Precios */
   .pricing-section {
-    margin-top: 3rem;
+    margin-top: 2.5rem;
   }
 
   .pricing-header {
@@ -394,14 +437,13 @@
 
 {% block content %}
 <section id="escaner" class="hero">
-  <div class="tile-fx" aria-hidden="true">
-    <div class="threat-pulse"></div>
-    <div class="breach-cluster">
-      <div class="broken-tile t1"></div>
-      <div class="broken-tile t2"></div>
-      <div class="broken-tile t3"></div>
-      <div class="broken-tile t4"></div>
-    </div>
+  <div class="ghost-tag ghost-left" aria-hidden="true">
+    <span class="ghost-dot"></span>
+    <span>SSL · TLS 1.3 válido</span>
+  </div>
+  <div class="ghost-tag ghost-right" aria-hidden="true">
+    <span class="ghost-dot"></span>
+    <span>DMARC · p=reject</span>
   </div>
 
   <h1>¿Qué nota de seguridad tiene <span>tu web</span>?</h1>
@@ -529,14 +571,32 @@
   </section>
 {% endif %}
 
+<section class="info-strip" aria-label="Qué revisa AuditorWeb">
+  <div class="info-item reveal reveal-delay-1">
+    <div class="info-label">01 · SSL / TLS</div>
+    <h3>Conexión cifrada</h3>
+    <p>Comprobamos la validez del certificado, su emisor y los días restantes antes de que caduque.</p>
+  </div>
+  <div class="info-item reveal reveal-delay-2">
+    <div class="info-label">02 · HTTP Headers</div>
+    <h3>Cabeceras de defensa</h3>
+    <p>Detectamos si tu servidor envía HSTS, CSP, X-Frame-Options y X-Content-Type-Options.</p>
+  </div>
+  <div class="info-item reveal reveal-delay-3">
+    <div class="info-label">03 · DNS / Correo</div>
+    <h3>Anti-suplantación</h3>
+    <p>Consultamos los registros SPF y DMARC del dominio raíz para evitar el envío de correos falsos.</p>
+  </div>
+</section>
+
 <section id="precios" class="pricing-section">
-  <div class="pricing-header">
+  <div class="pricing-header reveal">
     <h2>Planes sencillos y transparentes</h2>
     <p>Empieza gratis y protege tu dominio antes de que ocurra un susto.</p>
   </div>
 
   <div class="pricing-grid">
-    <div class="price-card">
+    <div class="price-card reveal reveal-delay-1">
       <h3>Gratis</h3>
       <p class="price-desc">Diagnóstico rápido para comprobar tu estado actual.</p>
       <div class="price-amount">0 € <span>/ siempre</span></div>
@@ -551,7 +611,7 @@
       <a href="#escaner" class="btn btn-outline">Probar gratis</a>
     </div>
 
-    <div class="price-card featured">
+    <div class="price-card featured reveal reveal-delay-2">
       <div class="badge-pop">Más elegido</div>
       <h3>Básico Pyme</h3>
       <p class="price-desc">Todo lo necesario para blindar la web de tu negocio.</p>
@@ -567,7 +627,7 @@
       <a href="#escaner" class="btn">Empezar con Básico</a>
     </div>
 
-    <div class="price-card">
+    <div class="price-card reveal reveal-delay-3">
       <h3>Pro / Agencia</h3>
       <p class="price-desc">Para freelancers y agencias que gestionan varias webs.</p>
       <div class="price-amount">29 € <span>/ mes</span></div>
@@ -583,4 +643,29 @@
     </div>
   </div>
 </section>
+
+<script>
+  // Animación suave de aparición al hacer scroll
+  document.addEventListener("DOMContentLoaded", () => {
+    const items = document.querySelectorAll(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      items.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+
+    items.forEach((el) => observer.observe(el));
+  });
+</script>
 {% endblock %}
