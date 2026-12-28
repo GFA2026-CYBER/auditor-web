@@ -6,39 +6,113 @@
 <style>
   .page-header {
     text-align: center;
-    padding: 2rem 0 2.5rem;
+    padding: 2.5rem 0 2.75rem;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
+
   .page-header h1 {
-    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-size: clamp(1.85rem, 4vw, 2.55rem);
+    letter-spacing: -0.02em;
     margin-bottom: 0.75rem;
   }
+
   .page-header p {
     color: var(--muted);
     max-width: 650px;
     margin: 0 auto;
+    font-size: 1.02rem;
   }
+
   .guide-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
     gap: 1.25rem;
   }
+
+  /* Entrada escalonada en cascada */
+  .guide-card {
+    opacity: 0;
+    transform: translateY(22px);
+    animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transition:
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.25s ease,
+      box-shadow 0.25s ease,
+      opacity 0.25s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .guide-card:nth-child(1) { animation-delay: 0.08s; }
+  .guide-card:nth-child(2) { animation-delay: 0.16s; }
+  .guide-card:nth-child(3) { animation-delay: 0.24s; }
+  .guide-card:nth-child(4) { animation-delay: 0.32s; }
+  .guide-card:nth-child(5) { animation-delay: 0.40s; }
+  .guide-card:nth-child(6) { animation-delay: 0.48s; }
+
+  /* Foco en la tarjeta activa: las demás bajan un poco la opacidad */
+  .guide-grid:hover .guide-card {
+    opacity: 0.68;
+  }
+
+  .guide-grid .guide-card:hover {
+    opacity: 1;
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(16, 185, 129, 0.22);
+  }
+
   .guide-card h2 {
     font-size: 1.15rem;
     color: var(--accent);
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.55rem;
   }
+
   .guide-card p {
     color: var(--muted);
     font-size: 0.94rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
+    flex: 1;
   }
+
+  .guide-card code {
+    background: rgba(16, 185, 129, 0.1);
+    color: var(--accent);
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+    font-size: 0.86rem;
+  }
+
   .guide-card .impact {
-    font-size: 0.85rem;
-    padding: 0.5rem 0.75rem;
+    font-size: 0.86rem;
+    padding: 0.65rem 0.85rem;
     border-radius: 8px;
     background: var(--surface-2);
-    border-left: 3px solid var(--accent);
+    border-left: 3px solid rgba(16, 185, 129, 0.55);
     color: var(--text);
+    transition: border-left-color 0.25s ease, background-color 0.25s ease;
+  }
+
+  .guide-card:hover .impact {
+    border-left-color: var(--accent);
+    background: rgba(16, 185, 129, 0.08);
+  }
+
+  .guide-cta {
+    text-align: center;
+    margin-top: 2.75rem;
+    opacity: 0;
+    transform: translateY(16px);
+    animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
+  }
+
+  @keyframes fadeUp {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 </style>
 {% endblock %}
@@ -46,7 +120,7 @@
 {% block content %}
 <section class="page-header">
   <h1>Guía rápida de seguridad web</h1>
-  <p>Qué significa cada punto que analiza AuditorWeb.</p>
+  <p>Qué analiza AuditorWeb en tu dominio y por qué es importante para tu negocio.</p>
 </section>
 
 <div class="guide-grid">
@@ -87,7 +161,7 @@
   </article>
 </div>
 
-<div style="text-align: center; margin-top: 2.5rem;">
+<div class="guide-cta">
   <a href="/#escaner" class="btn">Comprobar mi web gratis</a>
 </div>
 {% endblock %}
