@@ -26,12 +26,14 @@ from reportlab.platypus import (
 
 app = Flask(__name__)
 
-# Cabeceras HTTP de seguridad que evaluamos (peso total: 55 pts)
+# Cabeceras HTTP de seguridad que evaluamos (peso total: 40 pts)
 CABECERAS_OBJETIVO = {
-    "Content-Security-Policy": 20,
-    "Strict-Transport-Security": 15,
-    "X-Frame-Options": 10,
-    "X-Content-Type-Options": 10,
+    "Content-Security-Policy": 12,
+    "Strict-Transport-Security": 10,
+    "X-Frame-Options": 6,
+    "X-Content-Type-Options": 4,
+    "Referrer-Policy": 4,
+    "Permissions-Policy": 4,
 }
 
 
@@ -103,10 +105,33 @@ def revisar_ssl(dominio: str) -> dict:
     return datos
 
 
+def revisar_redireccion_https(dominio: str) -> bool:
+    """Comprueba si el puerto HTTP redirige automáticamente a HTTPS."""
+    try:
+        resp = requests.get(
+            f"http://{dominio}",
+            headers={"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"},
+            timeout=5,
+            allow_redirects=False,
+        )
+        location = resp.headers.get("Location", "").lower()
+        return resp.status_code in (301, 302, 307, 308) and location.startswith("https://")
+    except Exception:
+        return False
+
+
 def revisar_http(dominio: str) -> dict:
-    """Lee las cabeceras HTTP de respuesta por HTTPS (o HTTP si falla)."""
-    datos = {"ok": False, "cabeceras": {}, "error": None}
+    """Lee cabeceras HTTP, cookies de sesión y exposición de versión del servidor."""
+    datos = {
+        "ok": False,
+        "cabeceras": {},
+        "cookies_inseguras": [],
+        "server_expuesto": None,
+        "x_powered_by": None,
+        "error": None,
+    }
     headers_req = {"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"}
+    resp = None
     try:
         resp = requests.get(
             f"https://{dominio}",
@@ -114,14 +139,6 @@ def revisar_http(dominio: str) -> dict:
             timeout=8,
             allow_redirects=True,
         )
-        datos["ok"] = True
-        resp_headers = {k.lower(): v for k, v in resp.headers.items()}
-        for nombre in CABECERAS_OBJETIVO:
-            valor = resp_headers.get(nombre.lower())
-            datos["cabeceras"][nombre] = {
-                "presente": valor is not None,
-                "valor": valor,
-            }
     except Exception:
         try:
             resp = requests.get(
@@ -130,32 +147,110 @@ def revisar_http(dominio: str) -> dict:
                 timeout=8,
                 allow_redirects=True,
             )
-            datos["ok"] = True
-            resp_headers = {k.lower(): v for k, v in resp.headers.items()}
-            for nombre in CABECERAS_OBJETIVO:
-                valor = resp_headers.get(nombre.lower())
-                datos["cabeceras"][nombre] = {
-                    "presente": valor is not None,
-                    "valor": valor,
-                }
         except Exception as exc:
             datos["error"] = f"No se pudo conectar por HTTP/HTTPS: {exc}"
+            return datos
+
+    datos["ok"] = True
+    resp_headers = {k.lower(): v for k, v in resp.headers.items()}
+
+    for nombre in CABECERAS_OBJETIVO:
+        valor = resp_headers.get(nombre.lower())
+        datos["cabeceras"][nombre] = {
+            "presente": valor is not None,
+            "valor": valor,
+        }
+
+    # Exposición de versiones de software
+    server_val = resp_headers.get("server")
+    if server_val and re.search(r"\d+\.\d+", server_val):
+        datos["server_expuesto"] = server_val
+
+    powered_val = resp_headers.get("x-powered-by")
+    if powered_val:
+        datos["x_powered_by"] = powered_val
+
+    # Análisis pasivo de banderas en cookies (Set-Cookie)
+    set_cookie_raw = resp.headers.get("Set-Cookie")
+    if set_cookie_raw:
+        # Revisamos las cabeceras raw si urllib3/requests expone varias
+        try:
+            cookie_headers = resp.raw.headers.getlist("Set-Cookie")
+        except Exception:
+            cookie_headers = [set_cookie_raw]
+
+        for ck in cookie_headers:
+            ck_low = ck.lower()
+            nombre_ck = ck.split("=", 1)[0].strip()[:40]
+            faltan = []
+            if "secure" not in ck_low:
+                faltan.append("Secure")
+            if "httponly" not in ck_low:
+                faltan.append("HttpOnly")
+            if "samesite" not in ck_low:
+                faltan.append("SameSite")
+            if faltan:
+                datos["cookies_inseguras"].append(f"{nombre_ck} (sin {', '.join(faltan)})")
+
     return datos
 
 
+def revisar_exposicion_archivos(dominio: str) -> dict:
+    """Comprueba de forma pasiva (GET simple) archivos críticos y security.txt."""
+    headers_req = {"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"}
+    hallazgos = {
+        "env_expuesto": False,
+        "git_expuesto": False,
+        "security_txt": False,
+    }
+
+    # 1. /.env (solo si devuelve 200 y parece contener pares CLAVE=VALOR)
+    try:
+        r = requests.get(f"https://{dominio}/.env", headers=headers_req, timeout=4, allow_redirects=False)
+        if r.status_code == 200 and re.search(r"^[A-Z0-9_]+=", r.text[:400], re.MULTILINE):
+            hallazgos["env_expuesto"] = True
+    except Exception:
+        pass
+
+    # 2. /.git/config
+    try:
+        r = requests.get(f"https://{dominio}/.git/config", headers=headers_req, timeout=4, allow_redirects=False)
+        if r.status_code == 200 and "[core]" in r.text[:300].lower():
+            hallazgos["git_expuesto"] = True
+    except Exception:
+        pass
+
+    # 3. /.well-known/security.txt
+    try:
+        r = requests.get(
+            f"https://{dominio}/.well-known/security.txt",
+            headers=headers_req,
+            timeout=4,
+            allow_redirects=True,
+        )
+        if r.status_code == 200 and "contact:" in r.text[:500].lower():
+            hallazgos["security_txt"] = True
+    except Exception:
+        pass
+
+    return hallazgos
+
+
 def revisar_dns(dominio: str) -> dict:
-    """Consulta registros TXT de SPF y DMARC en el dominio raíz."""
+    """Consulta registros TXT de SPF, DMARC y CAA en el dominio raíz."""
     raiz = dominio_raiz(dominio)
     datos = {
         "raiz": raiz,
-        "spf": {"presente": False, "valor": None},
-        "dmarc": {"presente": False, "valor": None},
+        "spf": {"presente": False, "valor": None, "modo": None},
+        "dmarc": {"presente": False, "valor": None, "politica": None},
+        "caa": {"presente": False},
     }
 
     resolver = dns.resolver.Resolver()
     resolver.timeout = 4
     resolver.lifetime = 4
 
+    # SPF
     try:
         respuestas = resolver.resolve(raiz, "TXT")
         for rdata in respuestas:
@@ -166,10 +261,20 @@ def revisar_dns(dominio: str) -> dict:
             if txt.lower().startswith("v=spf1"):
                 datos["spf"]["presente"] = True
                 datos["spf"]["valor"] = txt
+                txt_low = txt.lower()
+                if "-all" in txt_low:
+                    datos["spf"]["modo"] = "strict"
+                elif "~all" in txt_low:
+                    datos["spf"]["modo"] = "softfail"
+                elif "+all" in txt_low:
+                    datos["spf"]["modo"] = "unsafe"
+                else:
+                    datos["spf"]["modo"] = "neutral"
                 break
     except Exception:
         pass
 
+    # DMARC
     try:
         respuestas = resolver.resolve(f"_dmarc.{raiz}", "TXT")
         for rdata in respuestas:
@@ -180,7 +285,17 @@ def revisar_dns(dominio: str) -> dict:
             if txt.lower().startswith("v=dmarc1"):
                 datos["dmarc"]["presente"] = True
                 datos["dmarc"]["valor"] = txt
+                match = re.search(r"\bp\s*=\s*([a-z]+)", txt.lower())
+                datos["dmarc"]["politica"] = match.group(1) if match else "none"
                 break
+    except Exception:
+        pass
+
+    # CAA
+    try:
+        respuestas = resolver.resolve(raiz, "CAA")
+        if len(respuestas) > 0:
+            datos["caa"]["presente"] = True
     except Exception:
         pass
 
@@ -204,12 +319,31 @@ def calcular_nota(puntuacion: int) -> str:
 def generar_soluciones(resultado: dict) -> list:
     """
     Genera bloques de código listos para copiar y pegar según
-    los fallos reales detectados en SSL, HTTP Headers y DNS.
+    los fallos reales y riesgos de negocio detectados.
     """
     dominio = resultado.get("dominio", "tudominio.com")
     raiz = resultado.get("dns", {}).get("raiz") or dominio_raiz(dominio)
     soluciones = []
 
+    # 1. Exposición crítica de archivos (/.env o /.git)
+    exp = resultado.get("exposicion", {})
+    if exp.get("env_expuesto") or exp.get("git_expuesto"):
+        soluciones.append({
+            "titulo": "Bloquear inmediatamente el acceso a archivos sensibles (.env / .git)",
+            "categoria": "CRÍTICO · Fuga de credenciales",
+            "descripcion": "Evita que cualquiera descargue contraseñas de base de datos, claves de Stripe o tu código fuente.",
+            "codigo": (
+                "# --- Nginx ---\n"
+                "location ~ /\\.(env|git|htaccess) {\n"
+                "    deny all;\n"
+                "    return 404;\n"
+                "}\n\n"
+                "# --- Apache / .htaccess ---\n"
+                "RedirectMatch 404 /\\.(env|git)"
+            ),
+        })
+
+    # 2. SSL / HTTPS
     ssl_data = resultado.get("ssl", {})
     if not ssl_data.get("valido"):
         soluciones.append({
@@ -230,17 +364,27 @@ def generar_soluciones(resultado: dict) -> list:
             "codigo": "sudo certbot renew --force-renewal\nsudo systemctl reload nginx",
         })
 
+    # 3. Cabeceras HTTP y versión expuesta
     http_data = resultado.get("http", {})
     cabeceras = http_data.get("cabeceras", {}) if http_data.get("ok") else {}
 
     nginx_lines = []
     apache_lines = []
 
+    if http_data.get("server_expuesto"):
+        nginx_lines.append("server_tokens off;")
+        apache_lines.append("ServerTokens Prod\n  ServerSignature Off")
+
+    if http_data.get("x_powered_by"):
+        nginx_lines.append("fastcgi_hide_header X-Powered-By;")
+        apache_lines.append("Header unset X-Powered-By")
+
     if cabeceras and not cabeceras.get("Strict-Transport-Security", {}).get("presente", True):
         nginx_lines.append('add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;')
         apache_lines.append('Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"')
 
-    if cabeceras and not cabeceras.get("Content-Security-Policy", {}).get("presente", True):
+    csp_val = (cabeceras.get("Content-Security-Policy", {}).get("valor") or "").lower()
+    if cabeceras and (not cabeceras.get("Content-Security-Policy", {}).get("presente", True) or "unsafe-inline" in csp_val or "unsafe-eval" in csp_val):
         nginx_lines.append('add_header Content-Security-Policy "default-src \'self\';" always;')
         apache_lines.append('Header always set Content-Security-Policy "default-src \'self\';"')
 
@@ -252,6 +396,14 @@ def generar_soluciones(resultado: dict) -> list:
         nginx_lines.append('add_header X-Content-Type-Options "nosniff" always;')
         apache_lines.append('Header always set X-Content-Type-Options "nosniff"')
 
+    if cabeceras and not cabeceras.get("Referrer-Policy", {}).get("presente", True):
+        nginx_lines.append('add_header Referrer-Policy "strict-origin-when-cross-origin" always;')
+        apache_lines.append('Header always set Referrer-Policy "strict-origin-when-cross-origin"')
+
+    if cabeceras and not cabeceras.get("Permissions-Policy", {}).get("presente", True):
+        nginx_lines.append('add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;')
+        apache_lines.append('Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"')
+
     if nginx_lines:
         bloque_http = (
             "# --- Opción A: Nginx (dentro del bloque server { ... }) ---\n"
@@ -262,35 +414,48 @@ def generar_soluciones(resultado: dict) -> list:
             + "\n</IfModule>"
         )
         soluciones.append({
-            "titulo": "Añadir cabeceras de seguridad HTTP faltantes",
-            "categoria": "HTTP Headers",
-            "descripcion": "Pega el bloque correspondiente en la configuración de tu servidor y recárgalo.",
+            "titulo": "Endurecer cabeceras HTTP y ocultar versión del servidor",
+            "categoria": "HTTP Headers · Pagos y Sesiones",
+            "descripcion": "Reduce el riesgo de inyección de scripts en pagos (Magecart), clickjacking y robo de sesión.",
             "codigo": bloque_http,
         })
 
+    # 4. DNS: SPF, DMARC estricto y CAA
     dns_data = resultado.get("dns", {})
-    if not dns_data.get("spf", {}).get("presente"):
+    if not dns_data.get("spf", {}).get("presente") or dns_data.get("spf", {}).get("modo") != "strict":
         soluciones.append({
-            "titulo": "Crear registro SPF en tu DNS",
-            "categoria": "DNS · Correo",
-            "descripcion": "Añade este registro TXT en el panel de tu dominio raíz (@) para evitar envíos falsos.",
+            "titulo": "Configurar registro SPF estricto (-all)",
+            "categoria": "DNS · Fraude en facturas",
+            "descripcion": "Usa '-all' (hardfail) para que los servidores rechacen correos falsos enviados en nombre de tu empresa.",
             "codigo": (
                 "Tipo:   TXT\n"
                 "Nombre: @\n"
-                'Valor:  v=spf1 include:_spf.tu-proveedor-correo.com ~all\n'
-                "\n# Nota: sustituye '_spf.tu-proveedor-correo.com' por el de tu proveedor."
+                "Valor:  v=spf1 include:_spf.tu-proveedor-correo.com -all\n"
+                "\n# Sustituye '_spf.tu-proveedor-correo.com' por el de tu proveedor."
             ),
         })
 
-    if not dns_data.get("dmarc", {}).get("presente"):
+    if not dns_data.get("dmarc", {}).get("presente") or dns_data.get("dmarc", {}).get("politica") == "none":
         soluciones.append({
-            "titulo": "Crear registro DMARC en tu DNS",
-            "categoria": "DNS · Correo",
-            "descripcion": "Empieza en modo cuarentena y, cuando confirmes que todo llega bien, pásalo a p=reject.",
+            "titulo": "Activar política DMARC real (quarantine / reject)",
+            "categoria": "DNS · Fraude en facturas",
+            "descripcion": "Sin DMARC o con p=none cualquiera puede suplantar tus correos de facturación sin que sean bloqueados.",
             "codigo": (
                 "Tipo:   TXT\n"
                 "Nombre: _dmarc\n"
-                f'Valor:  v=DMARC1; p=quarantine; rua=mailto:seguridad@{raiz}; adkim=r; aspf=r;'
+                f"Valor:  v=DMARC1; p=reject; rua=mailto:seguridad@{raiz}; adkim=s; aspf=s;"
+            ),
+        })
+
+    if not dns_data.get("caa", {}).get("presente"):
+        soluciones.append({
+            "titulo": "Añadir registro DNS CAA",
+            "categoria": "DNS · Certificados",
+            "descripcion": "Restringe qué autoridades pueden emitir certificados SSL para tu dominio.",
+            "codigo": (
+                "Tipo:   CAA\n"
+                "Nombre: @\n"
+                'Valor:  0 issue "letsencrypt.org"'
             ),
         })
 
@@ -298,45 +463,131 @@ def generar_soluciones(resultado: dict) -> list:
 
 
 def analizar_dominio(dominio: str, ip: str) -> dict:
-    """Ejecuta el análisis completo y calcula la puntuación (0-100)."""
+    """Ejecuta el análisis pasivo completo con escala exigente (0-100)."""
     ssl_res = revisar_ssl(dominio)
+    redir_https = revisar_redireccion_https(dominio)
     http_res = revisar_http(dominio)
     dns_res = revisar_dns(dominio)
+    exp_res = revisar_exposicion_archivos(dominio)
 
     pts_ssl = 0
     pts_http = 0
     pts_dns = 0
+    pts_higiene = 0
     fallos = []
 
+    # 1. SSL / Redirección HTTPS / CAA (20 pts)
     if ssl_res["valido"]:
         if ssl_res["dias_restantes"] is None or ssl_res["dias_restantes"] >= 15:
-            pts_ssl = 20
+            pts_ssl += 12
         else:
-            pts_ssl = 10
-            fallos.append(f"El certificado SSL caduca pronto ({ssl_res['dias_restantes']} días).")
+            pts_ssl += 6
+            fallos.append(f"[SSL] El certificado caduca pronto ({ssl_res['dias_restantes']} días).")
     else:
-        fallos.append("No se pudo validar un certificado SSL/HTTPS activo.")
+        fallos.append("[CRÍTICO · Interceptación] No se pudo validar un certificado SSL/HTTPS activo.")
 
+    if redir_https:
+        pts_ssl += 4
+    else:
+        fallos.append("[Interceptación] HTTP no redirige directamente a HTTPS (riesgo de SSL Stripping en Wi-Fi pública).")
+
+    if dns_res["caa"]["presente"]:
+        pts_ssl += 4
+    else:
+        fallos.append(f"[SSL] Falta el registro DNS CAA en {dns_res['raiz']}.")
+
+    # 2. Cabeceras HTTP estrictas (40 pts)
     if http_res["ok"]:
         for nombre, peso in CABECERAS_OBJETIVO.items():
-            if http_res["cabeceras"].get(nombre, {}).get("presente"):
-                pts_http += peso
-            else:
-                fallos.append(f"Falta la cabecera de seguridad HTTP: {nombre}.")
-    else:
-        fallos.append("No se pudieron leer las cabeceras HTTP del servidor.")
+            info = http_res["cabeceras"].get(nombre, {})
+            presente = info.get("presente", False)
+            val = (info.get("valor") or "").lower()
 
-    if dns_res["dmarc"]["presente"]:
-        pts_dns += 15
+            if not presente:
+                if nombre == "Content-Security-Policy":
+                    fallos.append("[Pagos / Magecart] Falta Content-Security-Policy (facilita inyección de scripts en formularios).")
+                elif nombre == "Strict-Transport-Security":
+                    fallos.append("[Interceptación] Falta Strict-Transport-Security (HSTS).")
+                else:
+                    fallos.append(f"[Cabeceras] Falta {nombre}.")
+                continue
+
+            # Evaluación de calidad en CSP y HSTS
+            if nombre == "Content-Security-Policy":
+                if "unsafe-inline" in val or "unsafe-eval" in val:
+                    pts_http += int(peso * 0.4)
+                    fallos.append("[Pagos / Magecart] Content-Security-Policy permite 'unsafe-inline' o 'unsafe-eval' (protección débil).")
+                else:
+                    pts_http += peso
+            elif nombre == "Strict-Transport-Security":
+                match_age = re.search(r"max-age\s*=\s*(\d+)", val)
+                age = int(match_age.group(1)) if match_age else 0
+                if age < 15552000 or "includesubdomains" not in val:
+                    pts_http += int(peso * 0.5)
+                    fallos.append("[Interceptación] HSTS incompleto (max-age corto o sin includeSubDomains).")
+                else:
+                    pts_http += peso
+            else:
+                pts_http += peso
     else:
-        fallos.append(f"Falta el registro DMARC en _dmarc.{dns_res['raiz']}.")
+        fallos.append("[Conexión] No se pudieron leer las cabeceras HTTP del servidor.")
+
+    # 3. Calidad DNS y correo (25 pts) — Fraude de facturas
+    if dns_res["dmarc"]["presente"]:
+        pol = dns_res["dmarc"]["politica"]
+        if pol in ("reject", "quarantine"):
+            pts_dns += 15
+        else:
+            pts_dns += 5
+            fallos.append(f"[Fraude de facturas] DMARC en modo solo observación (p={pol}): no bloquea correos falsos.")
+    else:
+        fallos.append(f"[Fraude de facturas] Falta registro DMARC en _dmarc.{dns_res['raiz']} (riesgo alto de suplantación).")
 
     if dns_res["spf"]["presente"]:
-        pts_dns += 10
+        modo = dns_res["spf"]["modo"]
+        if modo == "strict":
+            pts_dns += 10
+        elif modo == "softfail":
+            pts_dns += 5
+            fallos.append("[Fraude de facturas] Registro SPF débil (~all en vez de -all).")
+        elif modo == "unsafe":
+            fallos.append("[CRÍTICO · Fraude de facturas] Registro SPF inseguro (+all permite enviar a cualquiera).")
+        else:
+            pts_dns += 3
+            fallos.append("[Fraude de facturas] Registro SPF incompleto o neutral.")
     else:
-        fallos.append(f"Falta el registro SPF en el dominio raíz ({dns_res['raiz']}).")
+        fallos.append(f"[Fraude de facturas] Falta registro SPF en {dns_res['raiz']}.")
 
-    puntuacion = pts_ssl + pts_http + pts_dns
+    # 4. Higiene y exposición de datos sensibles (15 pts)
+    if not exp_res["env_expuesto"]:
+        pts_higiene += 4
+    else:
+        fallos.append("[CRÍTICO · Robo de credenciales] Archivo /.env accesible públicamente.")
+
+    if not exp_res["git_expuesto"]:
+        pts_higiene += 4
+    else:
+        fallos.append("[CRÍTICO · Código fuente] Archivo /.git/config accesible públicamente.")
+
+    if http_res["ok"] and not http_res["server_expuesto"] and not http_res["x_powered_by"]:
+        pts_higiene += 3
+    else:
+        if http_res["server_expuesto"]:
+            fallos.append(f"[Higiene] Versión del servidor expuesta (Server: {http_res['server_expuesto']}).")
+        if http_res["x_powered_by"]:
+            fallos.append(f"[Higiene] Tecnología expuesta (X-Powered-By: {http_res['x_powered_by']}).")
+
+    if http_res["ok"] and not http_res["cookies_inseguras"]:
+        pts_higiene += 2
+    elif http_res["cookies_inseguras"]:
+        fallos.append(f"[Robo de cuentas] Cookies sin banderas seguras: {'; '.join(http_res['cookies_inseguras'][:2])}.")
+
+    if exp_res["security_txt"]:
+        pts_higiene += 2
+    else:
+        fallos.append("[Higiene] Falta archivo /.well-known/security.txt para reporte de fallos.")
+
+    puntuacion = min(100, pts_ssl + pts_http + pts_dns + pts_higiene)
 
     resultado = {
         "dominio": dominio,
@@ -344,10 +595,13 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
         "ssl": ssl_res,
         "http": http_res,
         "dns": dns_res,
+        "exposicion": exp_res,
+        "redir_https": redir_https,
         "desglose": {
             "ssl": pts_ssl,
             "http": pts_http,
             "dns": pts_dns,
+            "higiene": pts_higiene,
         },
         "puntuacion": puntuacion,
         "nota": calcular_nota(puntuacion),
@@ -372,7 +626,6 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         author="AuditorWeb",
     )
 
-    # Paleta de alto contraste para máxima nitidez
     C_DARK = colors.HexColor("#0f172a")
     C_SURFACE = colors.HexColor("#1e293b")
     C_EMERALD = colors.HexColor("#10b981")
@@ -465,9 +718,9 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         "Body",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=9.5,
+        fontSize=9.3,
         textColor=C_TEXT,
-        leading=14,
+        leading=13.5,
     )
     s_muted = ParagraphStyle(
         "Muted",
@@ -526,7 +779,7 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos = []
     ancho_util = A4[0] - 3.6 * cm
 
-    # 1. Cabecera limpia con dominio separado en su propia línea
+    # 1. Cabecera limpia
     cab_izq = [
         Paragraph("AUDITORWEB", s_brand),
         Paragraph("Informe de seguridad", s_header_title),
@@ -575,43 +828,48 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos.append(banner)
     elementos.append(Spacer(1, 14))
 
-    # 2. Resumen por categoría
-    desg = resultado.get("desglose", {"ssl": 0, "http": 0, "dns": 0})
+    # 2. Resumen por categoría (4 bloques)
+    desg = resultado.get("desglose", {"ssl": 0, "http": 0, "dns": 0, "higiene": 0})
     elementos.append(Paragraph("Resumen por categoría", s_h2))
 
     tabla_cat = Table(
         [
             ["Categoría", "Estado", "Puntuación"],
             [
-                "Certificado SSL / TLS",
-                "Válido" if resultado["ssl"]["valido"] else "Error",
+                "SSL / TLS, redirección HTTPS y CAA",
+                "OK" if desg["ssl"] >= 18 else ("Parcial" if desg["ssl"] > 0 else "Riesgo"),
                 f"{desg['ssl']} / 20 pts",
             ],
             [
-                "Cabeceras HTTP de seguridad",
-                "OK" if desg["http"] == 55 else ("Parcial" if desg["http"] > 0 else "Faltan"),
-                f"{desg['http']} / 55 pts",
+                "Cabeceras HTTP estrictas (pagos y sesiones)",
+                "OK" if desg["http"] >= 34 else ("Parcial" if desg["http"] > 0 else "Faltan"),
+                f"{desg['http']} / 40 pts",
             ],
             [
-                "Seguridad de correo DNS (SPF + DMARC)",
+                "Correo DNS (DMARC estricto + SPF -all)",
                 "OK" if desg["dns"] == 25 else ("Parcial" if desg["dns"] > 0 else "Faltan"),
                 f"{desg['dns']} / 25 pts",
             ],
+            [
+                "Higiene (cookies, .env/.git, versiones, security.txt)",
+                "OK" if desg["higiene"] >= 13 else ("Parcial" if desg["higiene"] >= 7 else "Riesgo"),
+                f"{desg['higiene']} / 15 pts",
+            ],
         ],
-        colWidths=[ancho_util * 0.56, ancho_util * 0.22, ancho_util * 0.22],
+        colWidths=[ancho_util * 0.58, ancho_util * 0.20, ancho_util * 0.22],
     )
     tabla_cat.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), C_SURFACE),
             ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
             ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 9.2),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, C_ROW_ALT]),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
             ("ALIGN", (1, 0), (-1, -1), "CENTER"),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("TOPPADDING", (0, 0), (-1, -1), 8),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
             ("LEFTPADDING", (0, 0), (0, -1), 10),
         ])
     )
@@ -619,7 +877,7 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos.append(Spacer(1, 10))
 
     # 3. Diagnóstico y fallos
-    elementos.append(Paragraph("Diagnóstico y fallos detectados", s_h2))
+    elementos.append(Paragraph("Diagnóstico y riesgos detectados", s_h2))
     if resultado["fallos"]:
         filas_fallos = [
             [Paragraph(f"<b>•</b> &nbsp;{f}", s_body)]
@@ -640,7 +898,7 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         elementos.append(caja_fallos)
     else:
         caja_ok = Table(
-            [[Paragraph("<b>Excelente:</b> No se detectaron fallos básicos en SSL, cabeceras HTTP ni registros DNS.", s_body)]],
+            [[Paragraph("<b>Excelente:</b> No se detectaron fallos en las comprobaciones pasivas realizadas.", s_body)]],
             colWidths=[ancho_util],
         )
         caja_ok.setStyle(
@@ -656,7 +914,7 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
         )
         elementos.append(caja_ok)
 
-    # 4. Soluciones con código de alto contraste y máxima legibilidad
+    # 4. Soluciones con código de alto contraste
     if resultado.get("soluciones"):
         elementos.append(Paragraph("Soluciones recomendadas (código listo para aplicar)", s_h2))
         elementos.append(
@@ -700,7 +958,8 @@ def construir_pdf(resultado: dict) -> io.BytesIO:
     elementos.append(
         Paragraph(
             "<b>Nota:</b> Este informe se ha generado mediante una lectura pasiva y no intrusiva de datos públicos "
-            "(certificado SSL/TLS, cabeceras HTTP de respuesta y registros DNS TXT). No se han realizado pruebas de ataque ni acceso privado.",
+            "(SSL/TLS, redirección HTTPS, cabeceras HTTP, cookies públicas, registros DNS TXT/CAA y archivos públicos). "
+            "No se han realizado pruebas de ataque ni acceso privado.",
             s_muted,
         )
     )
