@@ -15,7 +15,6 @@
     position: relative;
   }
 
-  /* Tarjetas fantasma en el espacio negro REAL de los laterales */
   .ghost-tag {
     display: none;
     position: absolute;
@@ -52,9 +51,7 @@
   .ghost-right-2 { top: 64%; right: -145px; animation-delay: 0.65s, 2.0s; }
 
   @media (min-width: 1380px) {
-    .ghost-tag {
-      display: inline-flex;
-    }
+    .ghost-tag { display: inline-flex; }
   }
 
   @keyframes ghostIn {
@@ -75,9 +72,7 @@
     max-width: 820px;
   }
 
-  .hero h1 span {
-    color: var(--accent);
-  }
+  .hero h1 span { color: var(--accent); }
 
   .hero p {
     color: var(--muted);
@@ -133,15 +128,10 @@
     opacity: 0.7;
     transition: opacity 0.2s ease, transform 0.2s ease;
   }
-  .scroll-hint:hover {
-    opacity: 1;
-    transform: translateY(2px);
-  }
+  .scroll-hint:hover { opacity: 1; transform: translateY(2px); }
 
   /* Resultados */
-  .results-section {
-    margin: 1.5rem 0 4rem;
-  }
+  .results-section { margin: 1.5rem 0 4rem; }
 
   .score-header {
     display: flex;
@@ -154,15 +144,22 @@
     margin-bottom: 1.5rem;
   }
 
-  .score-meta h2 {
-    font-size: 1.4rem;
-    margin-bottom: 0.25rem;
-    word-break: break-all;
-  }
+  .score-meta h2 { font-size: 1.4rem; margin-bottom: 0.25rem; word-break: break-all; }
+  .score-meta p { color: var(--muted); font-size: 0.92rem; }
 
-  .score-meta p {
-    color: var(--muted);
-    font-size: 0.92rem;
+  .plan-pill {
+    display: inline-block;
+    margin-top: 0.45rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: var(--accent);
   }
 
   .grade-badge {
@@ -231,6 +228,66 @@
   .fallos-box ul { padding-left: 1.2rem; color: var(--text); font-size: 0.93rem; }
   .fallos-box li { margin-bottom: 0.3rem; }
 
+  /* Bloque de comprobaciones avanzadas bloqueadas (Gancho Gratis) */
+  .locked-checks {
+    margin-top: 1.5rem;
+    background: linear-gradient(135deg, rgba(17, 26, 24, 0.95), rgba(11, 18, 17, 0.98));
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 14px;
+    padding: 1.35rem 1.4rem;
+  }
+
+  .locked-checks-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .locked-checks-head h3 { font-size: 1.05rem; color: var(--text); }
+
+  .locked-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .locked-list {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .locked-list li {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(148, 163, 184, 0.28);
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+
+  .locked-list li strong {
+    color: var(--text);
+    display: block;
+    font-size: 0.88rem;
+    margin-bottom: 0.1rem;
+  }
+
   .upsell-banner {
     margin-top: 1.25rem;
     padding: 1rem 1.25rem;
@@ -261,10 +318,7 @@
     margin-bottom: 1rem;
   }
 
-  .solutions-head h3 {
-    font-size: 1.1rem;
-    color: var(--text);
-  }
+  .solutions-head h3 { font-size: 1.1rem; color: var(--text); }
 
   .solutions-tag {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -300,15 +354,8 @@
     color: var(--accent);
   }
 
-  .solution-meta h4 {
-    font-size: 0.98rem;
-    margin: 0.15rem 0 0.2rem;
-  }
-
-  .solution-meta p {
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
+  .solution-meta h4 { font-size: 0.98rem; margin: 0.15rem 0 0.2rem; }
+  .solution-meta p { font-size: 0.85rem; color: var(--muted); }
 
   .solution-code {
     background: #0b1211;
@@ -336,16 +383,42 @@
     transition: border-color 0.2s ease, color 0.2s ease;
   }
 
-  .btn-copy:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Difuminado para soluciones bloqueadas */
+  .blur-gate {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 0.75rem;
   }
 
-  /* Planes (animación tipo diapositiva de presentación) */
-  .pricing-section {
-    padding: 5rem 0 4rem;
-    min-height: 75vh;
+  .blur-content {
+    filter: blur(5px);
+    user-select: none;
+    pointer-events: none;
+    opacity: 0.65;
   }
+
+  .blur-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: rgba(11, 18, 17, 0.58);
+    backdrop-filter: blur(2px);
+    padding: 1.25rem;
+    z-index: 3;
+  }
+
+  .blur-overlay h4 { font-size: 1.05rem; margin-bottom: 0.35rem; color: var(--text); }
+  .blur-overlay p { font-size: 0.88rem; color: var(--muted); max-width: 420px; margin-bottom: 1rem; }
+
+  /* Planes */
+  .pricing-section { padding: 5rem 0 4rem; min-height: 75vh; }
 
   .pricing-header {
     text-align: center;
@@ -355,11 +428,7 @@
     transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .pricing-section.is-visible .pricing-header {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
+  .pricing-section.is-visible .pricing-header { opacity: 1; transform: translateY(0); }
   .pricing-header h2 { font-size: 2rem; margin-bottom: 0.5rem; }
   .pricing-header p { color: var(--muted); }
 
@@ -388,11 +457,7 @@
       background 0.8s ease;
   }
 
-  .pricing-section.is-visible .price-card {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
+  .pricing-section.is-visible .price-card { opacity: 1; transform: translateY(0); }
   .pricing-section.is-visible .price-card:nth-child(1) { transition-delay: 0.1s; }
   .pricing-section.is-visible .price-card:nth-child(2) { transition-delay: 0.25s; }
   .pricing-section.is-visible .price-card:nth-child(3) { transition-delay: 0.4s; }
@@ -421,40 +486,74 @@
     transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .price-card.is-highlighted .badge-pop {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
+  .price-card.is-highlighted .badge-pop { opacity: 1; transform: translateX(-50%) translateY(0); }
   .price-card h3 { font-size: 1.15rem; margin-bottom: 0.35rem; }
   .price-desc { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
   .price-amount { font-size: 2.2rem; font-weight: 800; margin-bottom: 1.25rem; }
   .price-amount span { font-size: 0.92rem; font-weight: 400; color: var(--muted); }
-
   .price-features { list-style: none; margin-bottom: 1.75rem; flex: 1; font-size: 0.92rem; }
   .price-features li { padding: 0.4rem 0; color: var(--text); }
   .price-features li.off { color: var(--muted); text-decoration: line-through; opacity: 0.65; }
   .price-card .btn { text-align: center; width: 100%; }
+
+  /* Botón flotante privado de cambio de plan (solo visible para admin) */
+  .admin-switcher {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    border-radius: 12px;
+    padding: 0.5rem 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    font-size: 0.72rem;
+  }
+
+  .admin-switcher button {
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: transparent;
+    color: var(--muted);
+    padding: 0.28rem 0.55rem;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .admin-switcher button.is-active {
+    background: var(--accent);
+    color: #062118;
+    border-color: var(--accent);
+  }
+
+  .admin-switcher a {
+    color: #fca5a5;
+    text-decoration: none;
+    margin-left: 0.2rem;
+    font-weight: 700;
+    padding: 0 0.2rem;
+  }
 </style>
 {% endblock %}
 
 {% block content %}
 <section id="escaner" class="hero">
   <div class="ghost-tag ghost-left-1" aria-hidden="true">
-    <span class="ghost-dot"></span>
-    <span>SSL · TLS 1.3</span>
+    <span class="ghost-dot"></span><span>SSL · TLS 1.3</span>
   </div>
   <div class="ghost-tag ghost-left-2" aria-hidden="true">
-    <span class="ghost-dot"></span>
-    <span>HSTS · max-age</span>
+    <span class="ghost-dot"></span><span>HSTS · max-age</span>
   </div>
   <div class="ghost-tag ghost-right-1" aria-hidden="true">
-    <span class="ghost-dot"></span>
-    <span>DMARC · p=reject</span>
+    <span class="ghost-dot"></span><span>DMARC · p=reject</span>
   </div>
   <div class="ghost-tag ghost-right-2" aria-hidden="true">
-    <span class="ghost-dot"></span>
-    <span>SPF · -all</span>
+    <span class="ghost-dot"></span><span>SPF · -all</span>
   </div>
 
   <h1>¿Qué nota de seguridad tiene <span>tu web</span>?</h1>
@@ -478,12 +577,16 @@
 </section>
 
 {% if resultado %}
+  {% set es_de_pago = plan_activo in ['basico', 'agencia'] %}
   {% set nota_class = 'grade-good' if resultado.nota in ['A+', 'A'] else ('grade-mid' if resultado.nota in ['B', 'C'] else 'grade-bad') %}
   <section class="results-section card">
     <div class="score-header">
       <div class="score-meta">
         <h2>{{ resultado.dominio }}</h2>
         <p>IP pública detectada: {{ resultado.ip }}</p>
+        {% if es_de_pago %}
+          <span class="plan-pill">Modo {{ plan_activo|capitalize }} · Escáner profundo activo</span>
+        {% endif %}
       </div>
       <div class="grade-badge {{ nota_class }}">
         <span class="letter">{{ resultado.nota }}</span>
@@ -557,7 +660,7 @@
 
     {% if resultado.fallos %}
       <div class="fallos-box">
-        <h3>Se encontraron {{ resultado.fallos|length }} fallos de seguridad</h3>
+        <h3>Se encontraron {{ resultado.fallos|length }} fallos / riesgos de seguridad</h3>
         <ul>
           {% for fallo in resultado.fallos %}
             <li>{{ fallo }}</li>
@@ -566,42 +669,103 @@
       </div>
     {% else %}
       <div class="fallos-box" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.35);">
-        <h3 style="color: #86efac;">¡Enhorabuena! No se detectaron fallos básicos.</h3>
-        <p style="font-size: 0.93rem;">Tu dominio tiene bien configurados el SSL, las cabeceras principales y la protección de correo.</p>
+        <h3 style="color: #86efac;">¡Enhorabuena! No se detectaron fallos en el análisis.</h3>
+        <p style="font-size: 0.93rem;">Tu dominio tiene bien configurados el SSL, las cabeceras, el correo y la higiene básica.</p>
       </div>
     {% endif %}
 
-    <div class="upsell-banner">
-      <span><strong>Informe completo:</strong> Descarga el diagnóstico en PDF o revisa el código exacto de solución justo debajo.</span>
-      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+    {% if es_de_pago %}
+      <!-- Vista desbloqueada para Básico / Agencia -->
+      <div class="upsell-banner">
+        <span><strong>Informe completo desbloqueado:</strong> Descarga tu informe PDF profesional con el código exacto incluido.</span>
         <form method="POST" action="/descargar-pdf" style="margin: 0;">
           <input type="hidden" name="dominio" value="{{ resultado.dominio }}" />
-          <button type="submit" class="btn btn-outline">Descargar PDF</button>
+          <button type="submit" class="btn">Descargar PDF completo</button>
         </form>
-        <a href="#precios" class="btn">Ver planes</a>
       </div>
-    </div>
+    {% else %}
+      <!-- Gancho visual para Gratis -->
+      <div class="locked-checks">
+        <div class="locked-checks-head">
+          <h3>5 comprobaciones de alto riesgo sin ejecutar en el plan Gratis</h3>
+          <span class="locked-badge">🔒 Plan Básico · 9 €/mes</span>
+        </div>
+        <ul class="locked-list">
+          <li><span>🔒</span><div><strong>Calidad real de correo y CSP</strong>Detecta DMARC en <code>p=none</code>, SPF débil y CSP con <code>unsafe-inline</code>.</div></li>
+          <li><span>🔒</span><div><strong>Archivos críticos expuestos</strong>Búsqueda pasiva de <code>/.env</code> y <code>/.git/config</code> públicos.</div></li>
+          <li><span>🔒</span><div><strong>Auditoría de cookies de sesión</strong>Verifica banderas <code>Secure</code>, <code>HttpOnly</code> y <code>SameSite</code>.</div></li>
+          <li><span>🔒</span><div><strong>DNS CAA y versiones expuestas</strong>Comprueba si el servidor delata su versión o permite CAs no autorizadas.</div></li>
+          <li><span>🔒</span><div><strong>Soluciones + Informe PDF</strong>Código completo para Nginx/Apache/DNS e informe listo para cliente.</div></li>
+        </ul>
+        <div style="display: flex; gap: 0.7rem; flex-wrap: wrap; align-items: center;">
+          <a href="#precios" class="btn">Desbloquear escáner profundo</a>
+        </div>
+      </div>
+    {% endif %}
 
     {% if resultado.soluciones %}
       <div class="solutions-block">
         <div class="solutions-head">
           <h3>Código listo para solucionar los fallos</h3>
-          <span class="solutions-tag">Generado para {{ resultado.dominio }}</span>
+          {% if es_de_pago %}
+            <span class="solutions-tag">Completo · {{ resultado.soluciones|length }} soluciones</span>
+          {% else %}
+            <span class="solutions-tag">Muestra gratuita · 1 de {{ resultado.soluciones|length }}</span>
+          {% endif %}
         </div>
 
-        {% for sol in resultado.soluciones %}
+        {% if es_de_pago %}
+          {% for sol in resultado.soluciones %}
+            <div class="solution-item">
+              <div class="solution-meta">
+                <div>
+                  <span class="sol-cat">{{ sol.categoria }}</span>
+                  <h4>{{ sol.titulo }}</h4>
+                  <p>{{ sol.descripcion }}</p>
+                </div>
+                <button type="button" class="btn-copy" onclick="copiarSolucion(this)">Copiar</button>
+              </div>
+              <pre class="solution-code"><code>{{ sol.codigo }}</code></pre>
+            </div>
+          {% endfor %}
+        {% else %}
+          {% set primera = resultado.soluciones[0] %}
           <div class="solution-item">
             <div class="solution-meta">
               <div>
-                <span class="sol-cat">{{ sol.categoria }}</span>
-                <h4>{{ sol.titulo }}</h4>
-                <p>{{ sol.descripcion }}</p>
+                <span class="sol-cat">{{ primera.categoria }}</span>
+                <h4>{{ primera.titulo }}</h4>
+                <p>{{ primera.descripcion }}</p>
               </div>
               <button type="button" class="btn-copy" onclick="copiarSolucion(this)">Copiar</button>
             </div>
-            <pre class="solution-code"><code>{{ sol.codigo }}</code></pre>
+            <pre class="solution-code"><code>{{ primera.codigo }}</code></pre>
           </div>
-        {% endfor %}
+
+          {% if resultado.soluciones|length > 1 %}
+            <div class="blur-gate">
+              <div class="blur-content">
+                {% for sol in resultado.soluciones[1:] %}
+                  <div class="solution-item">
+                    <div class="solution-meta">
+                      <div>
+                        <span class="sol-cat">{{ sol.categoria }}</span>
+                        <h4>{{ sol.titulo }}</h4>
+                        <p>{{ sol.descripcion }}</p>
+                      </div>
+                    </div>
+                    <pre class="solution-code"><code>{{ sol.codigo }}</code></pre>
+                  </div>
+                {% endfor %}
+              </div>
+              <div class="blur-overlay">
+                <h4>🔒 +{{ resultado.soluciones|length - 1 }} soluciones bloqueadas</h4>
+                <p>Desbloquea el código exacto para tu servidor y DNS junto con el informe PDF completo.</p>
+                <a href="#precios" class="btn">Ver plan Básico (9 €/mes)</a>
+              </div>
+            </div>
+          {% endif %}
+        {% endif %}
       </div>
     {% endif %}
   </section>
@@ -661,6 +825,15 @@
     </div>
   </div>
 </section>
+
+{% if es_admin %}
+  <form method="POST" action="/admin/plan" class="admin-switcher" title="Solo visible para ti">
+    <button type="submit" name="plan" value="gratis" class="{{ 'is-active' if plan_activo == 'gratis' else '' }}">Gratis</button>
+    <button type="submit" name="plan" value="basico" class="{{ 'is-active' if plan_activo == 'basico' else '' }}">Básico</button>
+    <button type="submit" name="plan" value="agencia" class="{{ 'is-active' if plan_activo == 'agencia' else '' }}">Agencia</button>
+    <a href="/?salir_admin=1" title="Ocultar barra de prueba">×</a>
+  </form>
+{% endif %}
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
