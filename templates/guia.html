@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Guía de seguridad web — AuditorWeb{% endblock %}
+
+{% block extra_head %}
+<style>
+  .page-header {
+    text-align: center;
+    padding: 2rem 0 2.5rem;
+  }
+  .page-header h1 {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    margin-bottom: 0.75rem;
+  }
+  .page-header p {
+    color: var(--muted);
+    max-width: 650px;
+    margin: 0 auto;
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1.25rem;
+  }
+  .guide-card h2 {
+    font-size: 1.15rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .guide-card p {
+    color: var(--muted);
+    font-size: 0.94rem;
+    margin-bottom: 0.75rem;
+  }
+  .guide-card .impact {
+    font-size: 0.85rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border-left: 3px solid var(--accent);
+    color: var(--text);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <h1>Guía rápida de seguridad web</h1>
+  <p>Qué significa cada punto que analiza AuditorWeb, explicado sin tecnicismos innecesarios.</p>
+</section>
+
+<div class="guide-grid">
+  <article class="card guide-card">
+    <h2>Certificado SSL / HTTPS</h2>
+    <p>Cifra la conexión entre el navegador del visitante y tu servidor. Sin él, los navegadores muestran el aviso de "No seguro".</p>
+    <div class="impact"><strong>Riesgo si falla:</strong> pérdida de confianza inmediata, peor posicionamiento en Google y datos expuestos en redes Wi-Fi públicas.</div>
+  </article>
+
+  <article class="card guide-card">
+    <h2>HSTS (Strict-Transport-Security)</h2>
+    <p>Obliga al navegador a entrar siempre por HTTPS, incluso si el usuario escribe <code>http://</code> por error.</p>
+    <div class="impact"><strong>Riesgo si falla:</strong> alguien en la misma red podría interceptar la primera conexión sin cifrar.</div>
+  </article>
+
+  <article class="card guide-card">
+    <h2>CSP (Content-Security-Policy)</h2>
+    <p>Define de qué fuentes puede cargar scripts, imágenes o estilos tu página web.</p>
+    <div class="impact"><strong>Riesgo si falla:</strong> facilita ataques de inyección de código (XSS) si alguna vez se cuela un script malicioso.</div>
+  </article>
+
+  <article class="card guide-card">
+    <h2>X-Frame-Options</h2>
+    <p>Impide que otra página web incruste la tuya dentro de un recuadro oculto.</p>
+    <div class="impact"><strong>Riesgo si falla:</strong> ataques de <em>clickjacking</em> para engañar a tus clientes y que pulsen botones sin darse cuenta.</div>
+  </article>
+
+  <article class="card guide-card">
+    <h2>X-Content-Type-Options</h2>
+    <p>Evita que el navegador "adivine" el tipo de archivo y ejecute como código algo que no debería serlo.</p>
+    <div class="impact"><strong>Riesgo si falla:</strong> archivos subidos o servidos de forma incorrecta podrían ejecutarse maliciosamente.</div>
+  </article>
+
+  <article class="card guide-card">
+    <h2>Registros SPF y DMARC (Correo)</h2>
+    <p>Indican qué servidores tienen permiso para enviar correos en nombre de tu dominio y qué hacer con los falsos.</p>
+    <div class="impact"><strong>Riesgo si falla:</strong> suplantación de tu negocio para enviar facturas falsas o phishing a tus clientes usando tu propio dominio.</div>
+  </article>
+</div>
+
+<div style="text-align: center; margin-top: 2.5rem;">
+  <a href="/#escaner" class="btn">Comprobar mi web gratis</a>
+</div>
+{% endblock %}
