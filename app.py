@@ -13,7 +13,16 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    HRFlowable,
+    KeepTogether,
+    Paragraph,
+    Preformatted,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 app = Flask(__name__)
 
@@ -47,7 +56,6 @@ def dominio_raiz(dominio: str) -> str:
     partes = dominio.split(".")
     if len(partes) <= 2:
         return dominio
-    # Casos comunes como .co.uk, .com.es, .org.es
     if len(partes[-1]) == 2 and len(partes[-2]) <= 3 and len(partes) >= 3:
         return ".".join(partes[-3:])
     return ".".join(partes[-2:])
@@ -80,7 +88,6 @@ def revisar_ssl(dominio: str) -> dict:
                 cert = ssock.getpeercert()
                 datos["valido"] = True
 
-                # Fecha de caducidad
                 not_after = cert.get("notAfter")
                 if not_after:
                     expira = datetime.strptime(not_after, "%b %d %H:%M:%S %Y %Z").replace(
@@ -89,7 +96,6 @@ def revisar_ssl(dominio: str) -> dict:
                     ahora = datetime.now(timezone.utc)
                     datos["dias_restantes"] = max(0, (expira - ahora).days)
 
-                # Emisor
                 issuer = dict(x[0] for x in cert.get("issuer", []))
                 datos["emisor"] = issuer.get("organizationName") or issuer.get("commonName")
     except Exception as exc:
@@ -98,7 +104,7 @@ def revisar_ssl(dominio: str) -> dict:
 
 
 def revisar_http(dominio: str) -> dict:
-    """Lee las cabeceras HTTP de respuesta por HTTPS."""
+    """Lee las cabeceras HTTP de respuesta por HTTPS (o HTTP si falla)."""
     datos = {"ok": False, "cabeceras": {}, "error": None}
     headers_req = {"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"}
     try:
@@ -117,7 +123,6 @@ def revisar_http(dominio: str) -> dict:
                 "valor": valor,
             }
     except Exception:
-        # Reintento por HTTP si HTTPS falla
         try:
             resp = requests.get(
                 f"http://{dominio}",
@@ -151,7 +156,6 @@ def revisar_dns(dominio: str) -> dict:
     resolver.timeout = 4
     resolver.lifetime = 4
 
-    # SPF
     try:
         respuestas = resolver.resolve(raiz, "TXT")
         for rdata in respuestas:
@@ -166,7 +170,6 @@ def revisar_dns(dominio: str) -> dict:
     except Exception:
         pass
 
-    # DMARC
     try:
         respuestas = resolver.resolve(f"_dmarc.{raiz}", "TXT")
         for rdata in respuestas:
@@ -207,7 +210,6 @@ def generar_soluciones(resultado: dict) -> list:
     raiz = resultado.get("dns", {}).get("raiz") or dominio_raiz(dominio)
     soluciones = []
 
-    # 1. SSL / HTTPS
     ssl_data = resultado.get("ssl", {})
     if not ssl_data.get("valido"):
         soluciones.append({
@@ -228,7 +230,6 @@ def generar_soluciones(resultado: dict) -> list:
             "codigo": "sudo certbot renew --force-renewal\nsudo systemctl reload nginx",
         })
 
-    # 2. Cabeceras HTTP faltantes
     http_data = resultado.get("http", {})
     cabeceras = http_data.get("cabeceras", {}) if http_data.get("ok") else {}
 
@@ -267,7 +268,6 @@ def generar_soluciones(resultado: dict) -> list:
             "codigo": bloque_http,
         })
 
-    # 3. DNS: SPF y DMARC
     dns_data = resultado.get("dns", {})
     if not dns_data.get("spf", {}).get("presente"):
         soluciones.append({
@@ -278,7 +278,7 @@ def generar_soluciones(resultado: dict) -> list:
                 "Tipo:   TXT\n"
                 "Nombre: @\n"
                 'Valor:  v=spf1 include:_spf.tu-proveedor-correo.com ~all\n'
-                "\n# Nota: sustituye '_spf.tu-proveedor-correo.com' por el de Google Workspace, Microsoft 365, Ionos, etc."
+                "\n# Nota: sustituye '_spf.tu-proveedor-correo.com' por el de tu proveedor."
             ),
         })
 
@@ -286,7 +286,7 @@ def generar_soluciones(resultado: dict) -> list:
         soluciones.append({
             "titulo": "Crear registro DMARC en tu DNS",
             "categoria": "DNS · Correo",
-            "descripcion": "Empieza en modo monitorización/cuarentena y, cuando confirmes que todo llega bien, pásalo a p=reject.",
+            "descripcion": "Empieza en modo cuarentena y, cuando confirmes que todo llega bien, pásalo a p=reject.",
             "codigo": (
                 "Tipo:   TXT\n"
                 "Nombre: _dmarc\n"
@@ -303,15 +303,17 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     http_res = revisar_http(dominio)
     dns_res = revisar_dns(dominio)
 
-    puntuacion = 0
+    pts_ssl = 0
+    pts_http = 0
+    pts_dns = 0
     fallos = []
 
     # SSL (20 pts)
     if ssl_res["valido"]:
         if ssl_res["dias_restantes"] is None or ssl_res["dias_restantes"] >= 15:
-            puntuacion += 20
+            pts_ssl = 20
         else:
-            puntuacion += 10
+            pts_ssl = 10
             fallos.append(f"El certificado SSL caduca pronto ({ssl_res['dias_restantes']} días).")
     else:
         fallos.append("No se pudo validar un certificado SSL/HTTPS activo.")
@@ -320,7 +322,7 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     if http_res["ok"]:
         for nombre, peso in CABECERAS_OBJETIVO.items():
             if http_res["cabeceras"].get(nombre, {}).get("presente"):
-                puntuacion += peso
+                pts_http += peso
             else:
                 fallos.append(f"Falta la cabecera de seguridad HTTP: {nombre}.")
     else:
@@ -328,14 +330,16 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
 
     # DNS / Correo (25 pts)
     if dns_res["dmarc"]["presente"]:
-        puntuacion += 15
+        pts_dns += 15
     else:
         fallos.append(f"Falta el registro DMARC en _dmarc.{dns_res['raiz']}.")
 
     if dns_res["spf"]["presente"]:
-        puntuacion += 10
+        pts_dns += 10
     else:
         fallos.append(f"Falta el registro SPF en el dominio raíz ({dns_res['raiz']}).")
+
+    puntuacion = pts_ssl + pts_http + pts_dns
 
     resultado = {
         "dominio": dominio,
@@ -343,6 +347,11 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
         "ssl": ssl_res,
         "http": http_res,
         "dns": dns_res,
+        "desglose": {
+            "ssl": pts_ssl,
+            "http": pts_http,
+            "dns": pts_dns,
+        },
         "puntuacion": puntuacion,
         "nota": calcular_nota(puntuacion),
         "fallos": fallos,
@@ -353,86 +362,339 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
 
 
 def construir_pdf(resultado: dict) -> io.BytesIO:
-    """Genera el informe PDF en memoria."""
+    """Genera un informe PDF profesional en memoria con estética Grafito y Esmeralda."""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        rightMargin=2 * cm,
-        leftMargin=2 * cm,
-        topMargin=2 * cm,
-        bottomMargin=2 * cm,
+        rightMargin=1.8 * cm,
+        leftMargin=1.8 * cm,
+        topMargin=1.6 * cm,
+        bottomMargin=2.0 * cm,
+        title=f"Informe de seguridad — {resultado['dominio']}",
+        author="AuditorWeb",
     )
+
+    # Paleta AuditorWeb
+    C_DARK = colors.HexColor("#0b1211")
+    C_SURFACE = colors.HexColor("#111a18")
+    C_BORDER = colors.HexColor("#233632")
+    C_EMERALD = colors.HexColor("#10b981")
+    C_EMERALD_SOFT = colors.HexColor("#ecfdf5")
+    C_EMERALD_CODE = colors.HexColor("#86efac")
+    C_TEXT = colors.HexColor("#0f172a")
+    C_MUTED = colors.HexColor("#475569")
+    C_OK = colors.HexColor("#15803d")
+    C_WARN = colors.HexColor("#b45309")
+    C_BAD = colors.HexColor("#b91c1c")
+    C_BAD_BG = colors.HexColor("#fef2f2")
+    C_ROW_ALT = colors.HexColor("#f8fafc")
+
+    # Color según nota
+    nota = resultado["nota"]
+    if nota in ("A+", "A"):
+        color_nota = C_EMERALD
+        fondo_nota = colors.HexColor("#064e3b")
+    elif nota in ("B", "C"):
+        color_nota = colors.HexColor("#f59e0b")
+        fondo_nota = colors.HexColor("#78350f")
+    else:
+        color_nota = colors.HexColor("#ef4444")
+        fondo_nota = colors.HexColor("#7f1d1d")
+
     styles = getSampleStyleSheet()
-    titulo_style = ParagraphStyle(
-        "Titulo",
-        parent=styles["Heading1"],
-        fontSize=20,
-        textColor=colors.HexColor("#065f46"),
-        spaceAfter=8,
-    )
-    sub_style = ParagraphStyle(
-        "Sub",
+    s_brand = ParagraphStyle(
+        "Brand",
         parent=styles["Normal"],
-        fontSize=10,
-        textColor=colors.HexColor("#475569"),
-        spaceAfter=14,
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        textColor=C_EMERALD,
+        spaceAfter=2,
     )
-    h2_style = ParagraphStyle(
-        "H2",
+    s_header_sub = ParagraphStyle(
+        "HeaderSub",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9,
+        textColor=colors.HexColor("#cbd5e1"),
+        leading=13,
+    )
+    s_header_title = ParagraphStyle(
+        "HeaderTitle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=19,
+        textColor=colors.white,
+        spaceAfter=4,
+    )
+    s_grade_letter = ParagraphStyle(
+        "GradeLetter",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=28,
+        textColor=colors.white,
+        alignment=1,
+        leading=30,
+    )
+    s_grade_pts = ParagraphStyle(
+        "GradePts",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        textColor=colors.HexColor("#e2e8f0"),
+        alignment=1,
+    )
+    s_h2 = ParagraphStyle(
+        "SectionH2",
         parent=styles["Heading2"],
-        fontSize=13,
-        textColor=colors.HexColor("#0f172a"),
-        spaceBefore=14,
+        fontName="Helvetica-Bold",
+        fontSize=12.5,
+        textColor=C_DARK,
+        spaceBefore=16,
         spaceAfter=6,
     )
+    s_body = ParagraphStyle(
+        "Body",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9.3,
+        textColor=C_TEXT,
+        leading=13,
+    )
+    s_muted = ParagraphStyle(
+        "Muted",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8.6,
+        textColor=C_MUTED,
+        leading=12,
+    )
+    s_sol_cat = ParagraphStyle(
+        "SolCat",
+        parent=styles["Normal"],
+        fontName="Courier-Bold",
+        fontSize=7.5,
+        textColor=C_EMERALD,
+        spaceAfter=2,
+    )
+    s_sol_title = ParagraphStyle(
+        "SolTitle",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        textColor=C_DARK,
+        spaceAfter=2,
+    )
+    s_code = ParagraphStyle(
+        "CodeBlock",
+        parent=styles["Code"],
+        fontName="Courier",
+        fontSize=7.2,
+        textColor=C_EMERALD_CODE,
+        leading=10.2,
+    )
 
-    elementos = [
-        Paragraph("Informe de Seguridad — AuditorWeb", titulo_style),
+    def pie_de_pagina(canvas, doc_obj):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor("#cbd5e1"))
+        canvas.setLineWidth(0.5)
+        canvas.line(1.8 * cm, 1.35 * cm, A4[0] - 1.8 * cm, 1.35 * cm)
+        canvas.setFont("Helvetica", 7.8)
+        canvas.setFillColor(C_MUTED)
+        canvas.drawString(
+            1.8 * cm,
+            0.9 * cm,
+            f"AuditorWeb · Auditoría pasiva de seguridad web · {resultado['fecha']}",
+        )
+        canvas.drawRightString(
+            A4[0] - 1.8 * cm,
+            0.9 * cm,
+            f"Página {doc_obj.page}",
+        )
+        canvas.restoreState()
+
+    elementos = []
+    ancho_util = A4[0] - 3.6 * cm
+
+    # 1. Cabecera oscura con la nota destacada a la derecha
+    cab_izq = [
+        Paragraph("AUDITORWEB", s_brand),
+        Paragraph(f"Informe de seguridad: {resultado['dominio']}", s_header_title),
         Paragraph(
-            f"Dominio: <b>{resultado['dominio']}</b> | IP: {resultado['ip']} | Fecha: {resultado['fecha']}",
-            sub_style,
+            f"IP pública: <b>{resultado['ip']}</b> &nbsp;|&nbsp; Fecha: {resultado['fecha']}",
+            s_header_sub,
         ),
     ]
-
-    # Tabla resumen de nota
-    resumen = Table(
-        [["Nota global", "Puntuación"], [resultado["nota"], f"{resultado['puntuacion']} / 100"]],
-        colWidths=[6 * cm, 6 * cm],
+    cab_der_inner = Table(
+        [
+            [Paragraph(nota, s_grade_letter)],
+            [Paragraph(f"{resultado['puntuacion']} / 100 pts", s_grade_pts)],
+        ],
+        colWidths=[3.1 * cm],
     )
-    resumen.setStyle(
+    cab_der_inner.setStyle(
         TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("BACKGROUND", (0, 0), (-1, -1), fondo_nota),
+            ("BOX", (0, 0), (-1, -1), 1.5, color_nota),
+            ("TOPPADDING", (0, 0), (-1, 0), 8),
+            ("BOTTOMPADDING", (0, 0), (-1, 0), 2),
+            ("TOPPADDING", (0, 1), (-1, 1), 0),
+            ("BOTTOMPADDING", (0, 1), (-1, 1), 8),
             ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-            ("FONTSIZE", (0, 1), (-1, 1), 16),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
-            ("TOPPADDING", (0, 0), (-1, -1), 10),
-            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ])
     )
-    elementos.append(resumen)
+
+    banner = Table(
+        [[cab_izq, cab_der_inner]],
+        colWidths=[ancho_util - 3.6 * cm, 3.6 * cm],
+    )
+    banner.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), C_DARK),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 16),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 16),
+            ("TOPPADDING", (0, 0), (-1, -1), 16),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 16),
+            ("LINEBELOW", (0, 0), (-1, -1), 3, C_EMERALD),
+        ])
+    )
+    elementos.append(banner)
     elementos.append(Spacer(1, 14))
 
-    # Fallos detectados
-    elementos.append(Paragraph("Fallos detectados", h2_style))
+    # 2. Resumen de puntuación por categoría
+    desg = resultado.get("desglose", {"ssl": 0, "http": 0, "dns": 0})
+    elementos.append(Paragraph("Resumen por categoría", s_h2))
+
+    tabla_cat = Table(
+        [
+            ["Categoría", "Estado", "Puntuación"],
+            [
+                "Certificado SSL / TLS",
+                "Válido" if resultado["ssl"]["valido"] else "Error",
+                f"{desg['ssl']} / 20 pts",
+            ],
+            [
+                "Cabeceras HTTP de seguridad",
+                "OK" if desg["http"] == 55 else ("Parcial" if desg["http"] > 0 else "Faltan"),
+                f"{desg['http']} / 55 pts",
+            ],
+            [
+                "Seguridad de correo DNS (SPF + DMARC)",
+                "OK" if desg["dns"] == 25 else ("Parcial" if desg["dns"] > 0 else "Faltan"),
+                f"{desg['dns']} / 25 pts",
+            ],
+        ],
+        colWidths=[ancho_util * 0.56, ancho_util * 0.22, ancho_util * 0.22],
+    )
+    tabla_cat.setStyle(
+        TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), C_SURFACE),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 9),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, C_ROW_ALT]),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+            ("ALIGN", (1, 0), (-1, -1), "CENTER"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 7),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ("LEFTPADDING", (0, 0), (0, -1), 10),
+        ])
+    )
+    elementos.append(tabla_cat)
+    elementos.append(Spacer(1, 10))
+
+    # 3. Detalle de fallos detectados
+    elementos.append(Paragraph("Diagnóstico y fallos detectados", s_h2))
     if resultado["fallos"]:
-        for f in resultado["fallos"]:
-            elementos.append(Paragraph(f"• {f}", styles["Normal"]))
-            elementos.append(Spacer(1, 4))
-    else:
-        elementos.append(
-            Paragraph("No se detectaron fallos básicos en SSL, cabeceras HTTP ni DNS.", styles["Normal"])
+        filas_fallos = [
+            [Paragraph(f"<b>•</b> &nbsp;{f}", s_body)]
+            for f in resultado["fallos"]
+        ]
+        caja_fallos = Table(filas_fallos, colWidths=[ancho_util])
+        caja_fallos.setStyle(
+            TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), C_BAD_BG),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, C_BAD),
+                ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#fecaca")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+            ])
         )
+        elementos.append(caja_fallos)
+    else:
+        caja_ok = Table(
+            [[Paragraph("<b>Excelente:</b> No se detectaron fallos básicos en SSL, cabeceras HTTP ni registros DNS.", s_body)]],
+            colWidths=[ancho_util],
+        )
+        caja_ok.setStyle(
+            TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), C_EMERALD_SOFT),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, C_OK),
+                ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#a7f3d0")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ])
+        )
+        elementos.append(caja_ok)
 
-    # Soluciones recomendadas
+    # 4. Soluciones recomendadas con bloques de código
     if resultado.get("soluciones"):
-        elementos.append(Paragraph("Soluciones recomendadas", h2_style))
-        for sol in resultado["soluciones"]:
-            elementos.append(Paragraph(f"<b>{sol['categoria']} — {sol['titulo']}</b>", styles["Normal"]))
-            elementos.append(Paragraph(sol["descripcion"], sub_style))
+        elementos.append(Paragraph("Soluciones recomendadas (código listo para aplicar)", s_h2))
+        elementos.append(
+            Paragraph(
+                "Comparte esta sección con tu desarrollador o aplícala en el panel de tu servidor y DNS para mejorar tu nota.",
+                s_muted,
+            )
+        )
+        elementos.append(Spacer(1, 8))
 
-    doc.build(elementos)
+        for sol in resultado["soluciones"]:
+            bloque_code = Table(
+                [[Preformatted(sol["codigo"], s_code)]],
+                colWidths=[ancho_util],
+            )
+            bloque_code.setStyle(
+                TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, -1), C_DARK),
+                    ("BOX", (0, 0), (-1, -1), 0.8, C_BORDER),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                    ("TOPPADDING", (0, 0), (-1, -1), 8),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ])
+            )
+
+            grupo = KeepTogether([
+                Paragraph(sol["categoria"].upper(), s_sol_cat),
+                Paragraph(sol["titulo"], s_sol_title),
+                Paragraph(sol["descripcion"], s_muted),
+                Spacer(1, 4),
+                bloque_code,
+                Spacer(1, 10),
+            ])
+            elementos.append(grupo)
+
+    # Nota final de auditoría pasiva
+    elementos.append(Spacer(1, 6))
+    elementos.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#cbd5e1")))
+    elementos.append(Spacer(1, 6))
+    elementos.append(
+        Paragraph(
+            "<b>Nota:</b> Este informe se ha generado mediante una lectura pasiva y no intrusiva de datos públicos "
+            "(certificado SSL/TLS, cabeceras HTTP de respuesta y registros DNS TXT). No se han realizado pruebas de ataque ni acceso privado.",
+            s_muted,
+        )
+    )
+
+    doc.build(elementos, onFirstPage=pie_de_pagina, onLaterPages=pie_de_pagina)
     buffer.seek(0)
     return buffer
 
