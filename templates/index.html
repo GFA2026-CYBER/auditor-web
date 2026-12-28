@@ -329,7 +329,16 @@
   <h1>¿Qué nota de seguridad tiene <span>tu web</span>?</h1>
   <p>Analiza en segundos el certificado SSL, las cabeceras HTTP y la protección contra suplantación de correo (SPF y DMARC). Sin registro.</p>
 
-  <form method="POST" action="/" class="scan-form">
+    <form method="POST" action="/" class="scan-form" novalidate>
+    <input
+      type="text"
+      name="dominio"
+      placeholder="ejemplo: tutienda.com"
+      value="{{ dominio_input }}"
+    />
+    <button type="submit" class="btn">Analizar gratis</button>
+  </form>
+
     <input
       type="text"
       name="dominio"
