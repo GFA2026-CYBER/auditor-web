@@ -6,16 +6,17 @@
   <title>{% block title %}AuditorWeb{% endblock %}</title>
   <style>
     :root {
-      --bg: #090F0E;
-      --surface: #111A18;
-      --surface-2: #182522;
-      --border: #233632;
-      --text: #F0FDF4;
-      --muted: #94A3B8;
-      --accent: #10B981;
-      --accent-dark: #059669;
+      --bg: #0E0E10;
+      --surface: #18181B;
+      --surface-2: #202024;
+      --border: #2E2E34;
+      --text: #F4F4F5;
+      --muted: #A1A1AA;
+      --accent: #D4AF37;
+      --accent-dark: #B59226;
+      --accent-hover: #E5C14B;
       --ok: #22C55E;
-      --warn: #F59E0B;
+      --warn: #EAB308;
       --bad: #EF4444;
     }
 
@@ -45,7 +46,7 @@
     /* Barra superior */
     header {
       border-bottom: 1px solid var(--border);
-      background-color: rgba(9, 15, 14, 0.85);
+      background-color: rgba(14, 14, 16, 0.88);
       backdrop-filter: blur(10px);
       position: sticky;
       top: 0;
@@ -92,20 +93,20 @@
     /* Botones */
     .btn {
       display: inline-block;
-      background-color: var(--accent-dark);
-      color: #FFFFFF;
+      background-color: var(--accent);
+      color: #0E0E10;
       border: 1px solid transparent;
       padding: 0.7rem 1.35rem;
       border-radius: 10px;
       font-size: 0.95rem;
-      font-weight: 600;
+      font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       transition: background-color 0.15s ease, transform 0.1s ease;
     }
 
     .btn:hover {
-      background-color: var(--accent);
+      background-color: var(--accent-hover);
     }
 
     .btn-outline {
@@ -117,7 +118,7 @@
     .btn-outline:hover {
       border-color: var(--accent);
       color: var(--accent);
-      background-color: rgba(16, 185, 129, 0.08);
+      background-color: rgba(212, 175, 55, 0.08);
     }
 
     /* Tarjeta genérica */
