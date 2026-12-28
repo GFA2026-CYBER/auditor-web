@@ -6,7 +6,6 @@
 <style>
   .hero {
     text-align: center;
-    /* Ocupa casi toda la pantalla inicial para que al entrar NO se vean los planes */
     min-height: calc(100vh - 110px);
     display: flex;
     flex-direction: column;
@@ -47,7 +46,6 @@
     box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
   }
 
-  /* Fuera del .container (en los laterales negros) */
   .ghost-left-1  { top: 28%; left: -165px; animation-delay: 0.2s, 0.2s; }
   .ghost-left-2  { top: 60%; left: -140px; animation-delay: 0.5s, 1.4s; }
   .ghost-right-1 { top: 34%; right: -165px; animation-delay: 0.35s, 0.8s; }
@@ -126,7 +124,6 @@
     font-size: 0.95rem;
   }
 
-  /* Indicador sutil de scroll abajo */
   .scroll-hint {
     position: absolute;
     bottom: 1.2rem;
@@ -248,6 +245,102 @@
     font-size: 0.94rem;
   }
 
+  /* Bloque de soluciones con código */
+  .solutions-block {
+    margin-top: 1.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .solutions-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .solutions-head h3 {
+    font-size: 1.1rem;
+    color: var(--text);
+  }
+
+  .solutions-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+  }
+
+  .solution-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .solution-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .sol-cat {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+
+  .solution-meta h4 {
+    font-size: 0.98rem;
+    margin: 0.15rem 0 0.2rem;
+  }
+
+  .solution-meta p {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .solution-code {
+    background: #0b1211;
+    border: 1px solid rgba(35, 54, 50, 0.9);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    line-height: 1.55;
+    color: #86efac;
+    margin: 0;
+  }
+
+  .btn-copy {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+
+  .btn-copy:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
   /* Planes (animación tipo diapositiva de presentación) */
   .pricing-section {
     padding: 5rem 0 4rem;
@@ -285,7 +378,6 @@
     display: flex;
     flex-direction: column;
     position: relative;
-    /* Empiezan ocultas como diapositiva */
     opacity: 0;
     transform: translateY(40px);
     transition:
@@ -305,7 +397,6 @@
   .pricing-section.is-visible .price-card:nth-child(2) { transition-delay: 0.25s; }
   .pricing-section.is-visible .price-card:nth-child(3) { transition-delay: 0.4s; }
 
-  /* Estado destacado que se activa SOLO tras 3 segundos */
   .price-card.is-highlighted {
     border-color: var(--accent);
     box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.3), 0 16px 40px rgba(16, 185, 129, 0.12);
@@ -481,7 +572,7 @@
     {% endif %}
 
     <div class="upsell-banner">
-      <span><strong>Informe completo:</strong> Descarga el diagnóstico en PDF o pásate a Básico para ver el código exacto de solución.</span>
+      <span><strong>Informe completo:</strong> Descarga el diagnóstico en PDF o revisa el código exacto de solución justo debajo.</span>
       <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
         <form method="POST" action="/descargar-pdf" style="margin: 0;">
           <input type="hidden" name="dominio" value="{{ resultado.dominio }}" />
@@ -490,6 +581,29 @@
         <a href="#precios" class="btn">Ver planes</a>
       </div>
     </div>
+
+    {% if resultado.soluciones %}
+      <div class="solutions-block">
+        <div class="solutions-head">
+          <h3>Código listo para solucionar los fallos</h3>
+          <span class="solutions-tag">Generado para {{ resultado.dominio }}</span>
+        </div>
+
+        {% for sol in resultado.soluciones %}
+          <div class="solution-item">
+            <div class="solution-meta">
+              <div>
+                <span class="sol-cat">{{ sol.categoria }}</span>
+                <h4>{{ sol.titulo }}</h4>
+                <p>{{ sol.descripcion }}</p>
+              </div>
+              <button type="button" class="btn-copy" onclick="copiarSolucion(this)">Copiar</button>
+            </div>
+            <pre class="solution-code"><code>{{ sol.codigo }}</code></pre>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
   </section>
 {% endif %}
 
@@ -558,7 +672,6 @@
       pricing.classList.add("is-visible");
       if (!destacadoProgramado) {
         destacadoProgramado = true;
-        // A los 3 segundos de aparecer, se ilumina el plan del medio y sale "MÁS ELEGIDO"
         setTimeout(() => {
           basico.classList.add("is-highlighted");
         }, 3000);
@@ -582,5 +695,20 @@
       activarPlanes();
     }
   });
+
+  function copiarSolucion(btn) {
+    const code = btn.closest(".solution-item").querySelector("code").innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      const textoOriginal = btn.textContent;
+      btn.textContent = "¡Copiado!";
+      btn.style.borderColor = "#10b981";
+      btn.style.color = "#10b981";
+      setTimeout(() => {
+        btn.textContent = textoOriginal;
+        btn.style.borderColor = "";
+        btn.style.color = "";
+      }, 1600);
+    });
+  }
 </script>
 {% endblock %}
