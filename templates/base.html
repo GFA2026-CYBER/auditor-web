@@ -36,6 +36,13 @@
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg);
+      /* Cuadrícula sutil global fija en toda la web */
+      background-image:
+        radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.08), transparent 48%),
+        linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
       color: var(--text);
       line-height: 1.6;
       min-height: 100vh;
@@ -103,6 +110,78 @@
 
     .nav-links a:hover {
       color: var(--text);
+    }
+
+    /* Botones de autenticación minimalistas en el nav */
+    .nav-auth {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-left: 0.5rem;
+      padding-left: 1rem;
+      border-left: 1px solid var(--border);
+    }
+
+    .nav-links a.nav-login {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .nav-links a.nav-login:hover {
+      color: var(--text);
+    }
+
+    .nav-links a.nav-btn-cuenta {
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+      color: #34d399;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-links a.nav-btn-cuenta:hover {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--accent);
+      color: #6ee7b7;
+    }
+
+    /* Pastilla cuando el usuario ha iniciado sesión */
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(17, 26, 24, 0.9);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    .user-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .user-email {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .nav-links a.user-logout {
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      padding-left: 0.5rem;
+      font-size: 0.8rem;
+    }
+
+    .nav-links a.user-logout:hover {
+      color: #f87171;
     }
 
     /* Contenedor principal */
@@ -189,6 +268,19 @@
         <a href="/metodologia">Metodología</a>
         <a href="/ejemplos">Ejemplos</a>
         <a href="/#precios">Planes</a>
+
+        <div class="nav-auth">
+          {% if current_user.is_authenticated %}
+            <div class="user-pill">
+              <span class="user-dot"></span>
+              <span class="user-email">{{ current_user.email.split('@')[0] }}</span>
+              <a href="{{ url_for('logout') }}" class="user-logout" title="Cerrar sesión">Salir</a>
+            </div>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="nav-login">Iniciar sesión</a>
+            <a href="{{ url_for('registro') }}" class="nav-btn-cuenta">Cuenta</a>
+          {% endif %}
+        </div>
       </nav>
     </div>
   </header>
