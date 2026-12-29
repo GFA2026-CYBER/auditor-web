@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta — AuditorWeb</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-top: 4px solid #10b981;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      padding: 32px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    .brand {
+      color: #10b981;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+      text-decoration: none;
+      display: inline-block;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 6px; }
+    .sub { color: #94a3b8; font-size: 0.92rem; margin-bottom: 24px; }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+      outline: none;
+    }
+    input:focus { border-color: #10b981; }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #10b981;
+      color: #064e3b;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
+    button:hover { background: #34d399; }
+    .footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .footer a { color: #34d399; text-decoration: none; font-weight: 600; }
+    .footer a:hover { text-decoration: underline; }
+    .back {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: #64748b;
+      text-decoration: none;
+    }
+    .back:hover { color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a href="{{ url_for('index') }}" class="brand">AUDITORWEB</a>
+    <h1>Crear cuenta gratis</h1>
+    <p class="sub">Guarda el historial de tus dominios y revisa tu puntuación.</p>
+
+    <form method="POST" action="{{ url_for('registro') }}">
+      <label for="email">Correo electrónico</label>
+      <input type="email" id="email" name="email" placeholder="tu@correo.com" required autocomplete="email">
+
+      <label for="password">Contraseña (mínimo 6 caracteres)</label>
+      <input type="password" id="password" name="password" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+
+      <button type="submit">Registrarme</button>
+    </form>
+
+    <p class="footer">
+      ¿Ya tienes cuenta? <a href="{{ url_for('login') }}">Inicia sesión</a>
+    </p>
+    <a href="{{ url_for('index') }}" class="back">← Volver al escáner</a>
+  </div>
+</body>
+</html>
