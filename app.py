@@ -1158,11 +1158,69 @@ def login():
 
 
 
+
 @app.route("/logout")
 @login_required
 def logout():
     logout_user()
     return redirect(url_for("index"))
+
+
+@app.route("/panel")
+@login_required
+def panel():
+    # Obtiene los dominios del usuario ordenados por el escaneo más reciente
+    dominios = (
+        Domain.query.filter_by(user_id=current_user.id)
+        .order_by(Domain.last_scan_at.desc().nullslast())
+        .all()
+    )
+
+    total_dominios = len(dominios)
+    puntuaciones = [d.last_score for d in dominios if d.last_score is not None]
+    media_score = round(sum(puntuaciones) / len(puntuaciones)) if puntuaciones else 0
+    nota_media = calcular_nota(media_score) if puntuaciones else "—"
+    criticos = sum(1 for s in puntuaciones if s < 55)
+    seguros = sum(1 for s in puntuaciones if s >= 85)
+
+    # Plan activo (permite al admin probar cómo se ve cada nivel desde la sesión)
+    es_admin = bool(session.get("es_admin"))
+    plan_activo = session.get("plan_activo", current_user.plan) if es_admin else current_user.plan
+
+    # Límites por plan
+    limites = {"gratis": 3, "basico": 15, "agencia": 100}
+    limite_dominios = limites.get(plan_activo, 3)
+
+    return render_template(
+        "panel.html",
+        dominios=dominios,
+        total_dominios=total_dominios,
+        media_score=media_score,
+        nota_media=nota_media,
+        criticos=criticos,
+        seguros=seguros,
+        plan_activo=plan_activo,
+        limite_dominios=limite_dominios,
+        es_admin=es_admin,
+    )
+
+
+@app.route("/panel/eliminar/<int:domain_id>", methods=["POST"])
+@login_required
+def eliminar_dominio(domain_id):
+    dom = Domain.query.filter_by(id=domain_id, user_id=current_user.id).first()
+    if dom:
+        db.session.delete(dom)
+        db.session.commit()
+    return redirect(url_for("panel"))
+
+
+@app.route("/", methods=["GET", "POST"])
+def index():
+    # Activación privada del modo admin con /?admin=TU_CLAVE
+    if request.args.get("admin") == ADMIN_KEY:
+        session["es_admin"] = True
+        session.setdefault("plan_activo", "gratis")
 
 
 @app.route("/", methods=["GET", "POST"])
