@@ -10,6 +10,15 @@ from urllib.parse import urlparse
 import dns.resolver
 import requests
 from flask import Flask, redirect, render_template, request, send_file, session, url_for
+from flask_login import (
+    LoginManager,
+    UserMixin,
+    current_user,
+    login_required,
+    login_user,
+    logout_user,
+)
+from flask_sqlalchemy import SQLAlchemy
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -24,6 +33,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from werkzeug.security import check_password_hash, generate_password_hash
 
 # Dominios propios que no se deben auto-escanear (evita deadlock en Render)
 DOMINIOS_BLOQUEADOS = {
@@ -80,8 +90,61 @@ def agregar_cabeceras_seguridad(response):
     )
     return response
 
+
 app.secret_key = os.environ.get("SECRET_KEY", "cambia-esta-clave-en-render-2026")
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "auditor2026")
+
+# --- Configuración de Base de Datos (PostgreSQL en Neon) ---
+db_url = os.environ.get("DATABASE_URL", "")
+if db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql://", 1)
+
+# En local sin DATABASE_URL, usa SQLite temporal para no romper pruebas
+app.config["SQLALCHEMY_DATABASE_URI"] = db_url or "sqlite:///auditorweb_local.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db = SQLAlchemy(app)
+
+login_manager = LoginManager(app)
+login_manager.login_view = "login"
+
+
+class User(UserMixin, db.Model):
+    __tablename__ = "users"
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(120), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(256), nullable=False)
+    plan = db.Column(db.String(20), default="gratis", nullable=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    domains = db.relationship(
+        "Domain", backref="owner", lazy=True, cascade="all, delete-orphan"
+    )
+
+    def set_password(self, password: str):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+
+class Domain(db.Model):
+    __tablename__ = "domains"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    url = db.Column(db.String(255), nullable=False)
+    last_score = db.Column(db.Integer, nullable=True)
+    last_scan_at = db.Column(db.DateTime, nullable=True)
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    return db.session.get(User, int(user_id))
+
+
+# Crea las tablas automáticamente en Neon si no existen
+with app.app_context():
+    db.create_all()
 
 # Cabeceras HTTP de seguridad que evaluamos (peso total: 40 pts)
 CABECERAS_OBJETIVO = {
@@ -208,7 +271,7 @@ def revisar_http(dominio: str) -> dict:
         except Exception as exc:
             datos["error"] = f"No se pudo conectar por HTTP/HTTPS: {exc}"
             return datos
-            
+
     datos["status_code"] = resp.status_code
     print(f"[DEBUG] {dominio} -> HTTP {resp.status_code}")
 
@@ -232,8 +295,6 @@ def revisar_http(dominio: str) -> dict:
             "(posible WAF, CAPTCHA o protección antibots)."
         )
         return datos
-
-
 
     datos["ok"] = True
     resp_headers = {k.lower(): v for k, v in resp.headers.items()}
@@ -657,7 +718,7 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append("[Higiene] Falta archivo /.well-known/security.txt para reporte de fallos.")
 
-        # Si hubo bloqueo WAF/antibots, no penalizamos los 45 pts que no se pudieron medir
+    # Si hubo bloqueo WAF/antibots, no penalizamos los 45 pts que no se pudieron medir
     # (40 pts de cabeceras HTTP + 3 pts de versión de servidor + 2 pts de cookies)
     if http_res.get("waf_bloqueo"):
         puntos_obtenidos = pts_ssl + pts_dns + pts_higiene
@@ -665,7 +726,6 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
         puntuacion = min(100, round((puntos_obtenidos / puntos_evaluables) * 100))
     else:
         puntuacion = min(100, pts_ssl + pts_http + pts_dns + pts_higiene)
-
 
     resultado = {
         "dominio": dominio,
@@ -1054,6 +1114,52 @@ def admin_cambiar_plan():
     return redirect(url_for("index"))
 
 
+@app.route("/registro", methods=["GET", "POST"])
+def registro():
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+
+        if not email or len(password) < 6:
+            return "Introduce un email válido y una contraseña de al menos 6 caracteres.", 400
+
+        if User.query.filter_by(email=email).first():
+            return "Ese email ya está registrado.", 400
+
+        nuevo_usuario = User(email=email, plan="gratis")
+        nuevo_usuario.set_password(password)
+        db.session.add(nuevo_usuario)
+        db.session.commit()
+
+        login_user(nuevo_usuario)
+        return redirect(url_for("index"))
+
+    return render_template("registro.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
+
+        usuario = User.query.filter_by(email=email).first()
+        if not usuario or not usuario.check_password(password):
+            return "Credenciales incorrectas.", 401
+
+        login_user(usuario)
+        return redirect(url_for("index"))
+
+    return render_template("login.html")
+
+
+@app.route("/logout")
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for("index"))
+
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     # Activación privada del modo admin con /?admin=TU_CLAVE
@@ -1067,7 +1173,10 @@ def index():
         return redirect(url_for("index"))
 
     es_admin = bool(session.get("es_admin"))
-    plan_activo = session.get("plan_activo", "gratis") if es_admin else "gratis"
+    if current_user.is_authenticated:
+        plan_activo = current_user.plan
+    else:
+        plan_activo = session.get("plan_activo", "gratis") if es_admin else "gratis"
 
     resultado = None
     error = None
@@ -1086,6 +1195,17 @@ def index():
                 error = "No se pudo resolver una IP pública válida para ese dominio."
             else:
                 resultado = analizar_dominio(dominio, ip)
+                # Si el usuario ha iniciado sesión, guardamos el historial en Neon
+                if current_user.is_authenticated:
+                    dom_reg = Domain.query.filter_by(
+                        user_id=current_user.id, url=dominio
+                    ).first()
+                    if not dom_reg:
+                        dom_reg = Domain(user_id=current_user.id, url=dominio)
+                        db.session.add(dom_reg)
+                    dom_reg.last_score = resultado["puntuacion"]
+                    dom_reg.last_scan_at = datetime.now(timezone.utc)
+                    db.session.commit()
 
     return render_template(
         "index.html",
