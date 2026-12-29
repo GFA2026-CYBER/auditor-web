@@ -1,0 +1,687 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de control — AuditorWeb{% endblock %}
+
+{% block extra_head %}
+<style>
+  .panel-wrap {
+    padding: 2.25rem 0 4rem;
+  }
+
+  /* Cabecera del panel */
+  .panel-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.45rem;
+  }
+
+  .panel-kicker .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+  }
+
+  .panel-header h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .panel-sub {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: 0.25rem;
+  }
+
+  .plan-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
+
+  .plan-chip.basico {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.1);
+    color: #34d399;
+  }
+
+  .plan-chip.agencia {
+    border-color: rgba(245, 158, 11, 0.5);
+    background: rgba(245, 158, 11, 0.12);
+    color: #fbbf24;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  /* Barra de prueba rápida para admin */
+  .admin-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    padding: 0.75rem 1.1rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+
+  .admin-bar form {
+    display: inline-flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .admin-btn {
+    padding: 0.3rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .admin-btn.active {
+    border-color: var(--accent);
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+  }
+
+  /* Fila de KPIs */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-label {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .kpi-value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin-top: 0.35rem;
+    line-height: 1.1;
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+  }
+
+  .kpi-meta {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.4rem;
+  }
+
+  .kpi-bar {
+    height: 4px;
+    background: rgba(148, 163, 184, 0.12);
+    border-radius: 999px;
+    margin-top: 0.7rem;
+    overflow: hidden;
+  }
+
+  .kpi-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+
+  /* Escáner rápido integrado */
+  .quick-scan {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .quick-scan-info strong {
+    display: block;
+    font-size: 0.96rem;
+  }
+
+  .quick-scan-info span {
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+
+  .quick-scan form {
+    display: flex;
+    gap: 0.6rem;
+    flex: 1;
+    max-width: 520px;
+    min-width: 260px;
+  }
+
+  .quick-scan input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.7rem 0.95rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .quick-scan input:focus {
+    border-color: var(--accent);
+  }
+
+  /* Layout principal (Tabla + Lateral) */
+  .panel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .section-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .section-head {
+    padding: 1.1rem 1.35rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .section-head h2 {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .section-head span {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* Tabla de dominios */
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table.domain-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .domain-table th {
+    text-align: left;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 0.8rem 1.2rem;
+    background: rgba(11, 18, 17, 0.55);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .domain-table td {
+    padding: 0.95rem 1.2rem;
+    border-bottom: 1px solid rgba(35, 54, 50, 0.6);
+    vertical-align: middle;
+  }
+
+  .domain-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .domain-table tr:hover td {
+    background: rgba(16, 185, 129, 0.03);
+  }
+
+  .dom-name {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dom-date {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .score-ok {
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .score-warn {
+    background: rgba(245, 158, 11, 0.12);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  .score-bad {
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  .row-actions {
+    display: flex;
+    gap: 0.45rem;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .btn-mini {
+    padding: 0.38rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-mini:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-mini.danger:hover {
+    border-color: var(--bad);
+    color: #f87171;
+  }
+
+  .empty-state {
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  /* Módulos por plan (Lateral) */
+  .side-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .module-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+  }
+
+  .module-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .module-head h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .tag-status {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+  }
+
+  .tag-active {
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .tag-locked {
+    background: rgba(148, 163, 184, 0.1);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+
+  .tag-agency {
+    background: rgba(245, 158, 11, 0.12);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  .module-desc {
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-bottom: 0.85rem;
+  }
+
+  .module-card.locked {
+    border-style: dashed;
+    opacity: 0.92;
+  }
+
+  .module-cta {
+    display: inline-block;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+  }
+
+  .module-cta:hover {
+    text-decoration: underline;
+  }
+
+  .module-feature-list {
+    list-style: none;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .module-feature-list li::before {
+    content: "• ";
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  @media (max-width: 960px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .panel-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="panel-wrap">
+
+  <!-- Cabecera -->
+  <div class="panel-header">
+    <div>
+      <div class="panel-kicker"><span class="dot"></span> Centro de control · SOC Pasivo</div>
+      <h1>Panel de seguridad</h1>
+      <p class="panel-sub">{{ current_user.email }}</p>
+    </div>
+    <div class="header-actions">
+      <span class="plan-chip {{ plan_activo }}">Plan {{ plan_activo }}</span>
+      {% if plan_activo == 'gratis' %}
+        <a href="/#precios" class="btn" style="padding: 0.55rem 1rem; font-size: 0.84rem;">Mejorar plan</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Barra de simulación de planes (solo visible para admin) -->
+  {% if es_admin %}
+  <div class="admin-bar">
+    <span><strong>Modo admin:</strong> previsualiza cómo escala el panel según el plan:</span>
+    <form method="POST" action="{{ url_for('admin_cambiar_plan') }}">
+      <button type="submit" name="plan" value="gratis" class="admin-btn {% if plan_activo == 'gratis' %}active{% endif %}">Gratis</button>
+      <button type="submit" name="plan" value="basico" class="admin-btn {% if plan_activo == 'basico' %}active{% endif %}">Básico</button>
+      <button type="submit" name="plan" value="agencia" class="admin-btn {% if plan_activo == 'agencia' %}active{% endif %}">Agencia</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Dominios monitorizados</div>
+      <div class="kpi-value">{{ total_dominios }} <span style="font-size: 0.95rem; color: var(--muted); font-weight: 600;">/ {{ limite_dominios }}</span></div>
+      <div class="kpi-bar">
+        <div class="kpi-bar-fill" style="width: {{ [100, (total_dominios / limite_dominios * 100)|round]|min }}%;"></div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Puntuación media</div>
+      <div class="kpi-value">{{ media_score }} <span style="font-size: 1rem; color: var(--accent);">{{ nota_media }}</span></div>
+      <div class="kpi-meta">Escala pasiva 0–100 pts</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Dominios seguros (A/A+)</div>
+      <div class="kpi-value" style="color: #34d399;">{{ seguros }}</div>
+      <div class="kpi-meta">Cumplen SSL, cabeceras y DNS</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Requieren revisión (&lt;55)</div>
+      <div class="kpi-value" style="color: {% if criticos > 0 %}#f87171{% else %}var(--text){% endif %};">{{ criticos }}</div>
+      <div class="kpi-meta">Prioridad alta de remediación</div>
+    </div>
+  </div>
+
+  <!-- Escáner rápido -->
+  <div class="quick-scan">
+    <div class="quick-scan-info">
+      <strong>Nuevo escaneo pasivo</strong>
+      <span>Analiza un dominio ahora y se guardará automáticamente en tu historial.</span>
+    </div>
+    <form method="POST" action="{{ url_for('index') }}">
+      <input type="text" name="dominio" placeholder="ejemplo: tutienda.com" required />
+      <button type="submit" class="btn" style="padding: 0.7rem 1.15rem; font-size: 0.88rem;">Analizar</button>
+    </form>
+  </div>
+
+  <!-- Grid principal -->
+  <div class="panel-grid">
+
+    <!-- Tabla de historial -->
+    <div class="section-card">
+      <div class="section-head">
+        <h2>Inventario de dominios</h2>
+        <span>{{ total_dominios }} registrados</span>
+      </div>
+
+      {% if dominios %}
+      <div class="table-wrap">
+        <table class="domain-table">
+          <thead>
+            <tr>
+              <th>Dominio</th>
+              <th>Última nota</th>
+              <th>Último escaneo</th>
+              <th style="text-align: right;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in dominios %}
+            <tr>
+              <td>
+                <div class="dom-name">{{ d.url }}</div>
+              </td>
+              <td>
+                {% if d.last_score is not none %}
+                  {% if d.last_score >= 85 %}
+                    <span class="score-pill score-ok">{{ d.last_score }} / 100</span>
+                  {% elif d.last_score >= 55 %}
+                    <span class="score-pill score-warn">{{ d.last_score }} / 100</span>
+                  {% else %}
+                    <span class="score-pill score-bad">{{ d.last_score }} / 100</span>
+                  {% endif %}
+                {% else %}
+                  <span class="dom-date">Sin datos</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="dom-date">
+                  {% if d.last_scan_at %}
+                    {{ d.last_scan_at.strftime("%d/%m/%Y · %H:%M") }} UTC
+                  {% else %}
+                    —
+                  {% endif %}
+                </div>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <form method="POST" action="{{ url_for('index') }}">
+                    <input type="hidden" name="dominio" value="{{ d.url }}" />
+                    <button type="submit" class="btn-mini">Reescanear</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('descargar_pdf') }}">
+                    <input type="hidden" name="dominio" value="{{ d.url }}" />
+                    <button type="submit" class="btn-mini">PDF</button>
+                  </form>
+                  <form method="POST" action="{{ url_for('eliminar_dominio', domain_id=d.id) }}">
+                    <button type="submit" class="btn-mini danger">Quitar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        Aún no tienes dominios guardados. Lanza tu primer análisis en la barra de arriba y aparecerá aquí con su puntuación y botón de descarga en PDF.
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Módulos escalables según plan -->
+    <div class="side-stack">
+
+      <!-- Módulo Básico: Alertas y Monitorización -->
+      <div class="module-card {% if plan_activo == 'gratis' %}locked{% endif %}">
+        <div class="module-head">
+          <h3>Monitorización continua</h3>
+          {% if plan_activo in ('basico', 'agencia') %}
+            <span class="tag-status tag-active">Activo</span>
+          {% else %}
+            <span class="tag-status tag-locked">Plan Básico</span>
+          {% endif %}
+        </div>
+        <p class="module-desc">
+          Vigilancia semanal automática de caducidad SSL, cambios en DMARC/SPF y caída de cabeceras de seguridad.
+        </p>
+        {% if plan_activo in ('basico', 'agencia') %}
+          <ul class="module-feature-list">
+            <li>Alertas por correo antes de 15 días de caducidad SSL</li>
+            <li>Histórico de evolución de puntuación</li>
+            <li>Hasta {{ limite_dominios }} dominios en vigilancia</li>
+          </ul>
+        {% else %}
+          <a href="/#precios" class="module-cta">Desbloquear con Plan Básico →</a>
+        {% endif %}
+      </div>
+
+      <!-- Módulo Agencia: Marca Blanca y API -->
+      <div class="module-card {% if plan_activo != 'agencia' %}locked{% endif %}">
+        <div class="module-head">
+          <h3>Informes Marca Blanca</h3>
+          {% if plan_activo == 'agencia' %}
+            <span class="tag-status tag-agency">Activo</span>
+          {% else %}
+            <span class="tag-status tag-locked">Plan Agencia</span>
+          {% endif %}
+        </div>
+        <p class="module-desc">
+          Personaliza los PDFs con el logotipo de tu agencia, colores corporativos y resumen ejecutivo para clientes.
+        </p>
+        {% if plan_activo == 'agencia' %}
+          <ul class="module-feature-list">
+            <li>Cabecera y pie de página personalizados</li>
+            <li>Gestión multi-cliente (hasta 100 dominios)</li>
+            <li>Prioridad de cola en escaneos</li>
+          </ul>
+        {% else %}
+          <a href="/#precios" class="module-cta">Escalar a Plan Agencia →</a>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
