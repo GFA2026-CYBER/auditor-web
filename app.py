@@ -24,6 +24,35 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from urllib.parse import urlparse
+
+# Dominios propios que no se deben auto-escanear (evita deadlock en Render)
+DOMINIOS_BLOQUEADOS = {
+    "auditor-web-rl7s.onrender.com",
+    "localhost",
+    "127.0.0.1",
+}
+
+# Cabeceras simulando un navegador real para reducir bloqueos antibots
+HEADERS_NAVEGADOR = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+}
+
+def es_dominio_propio(url: str) -> bool:
+    """Devuelve True si la URL apunta a nuestra propia app o localhost."""
+    limpia = url.strip()
+    if not limpia.startswith(("http://", "https://")):
+        limpia = "https://" + limpia
+    host = (urlparse(limpia).hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host in DOMINIOS_BLOQUEADOS
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "cambia-esta-clave-en-render-2026")
