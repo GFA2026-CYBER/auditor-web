@@ -24,7 +24,6 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
-from urllib.parse import urlparse
 
 # Dominios propios que no se deben auto-escanear (evita deadlock en Render)
 DOMINIOS_BLOQUEADOS = {
@@ -44,15 +43,17 @@ HEADERS_NAVEGADOR = {
     "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
 }
 
+
 def es_dominio_propio(url: str) -> bool:
     """Devuelve True si la URL apunta a nuestra propia app o localhost."""
-    limpia = url.strip()
+    limpia = (url or "").strip()
     if not limpia.startswith(("http://", "https://")):
         limpia = "https://" + limpia
     host = (urlparse(limpia).hostname or "").lower()
     if host.startswith("www."):
         host = host[4:]
     return host in DOMINIOS_BLOQUEADOS
+
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "cambia-esta-clave-en-render-2026")
@@ -142,7 +143,7 @@ def revisar_redireccion_https(dominio: str) -> bool:
     try:
         resp = requests.get(
             f"http://{dominio}",
-            headers={"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"},
+            headers=HEADERS_NAVEGADOR,
             timeout=5,
             allow_redirects=False,
         )
@@ -156,18 +157,19 @@ def revisar_http(dominio: str) -> dict:
     """Lee cabeceras HTTP, cookies de sesión y exposición de versión del servidor."""
     datos = {
         "ok": False,
+        "waf_bloqueo": False,
+        "status_code": None,
         "cabeceras": {},
         "cookies_inseguras": [],
         "server_expuesto": None,
         "x_powered_by": None,
         "error": None,
     }
-    headers_req = {"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"}
     resp = None
     try:
         resp = requests.get(
             f"https://{dominio}",
-            headers=headers_req,
+            headers=HEADERS_NAVEGADOR,
             timeout=8,
             allow_redirects=True,
         )
@@ -175,13 +177,21 @@ def revisar_http(dominio: str) -> dict:
         try:
             resp = requests.get(
                 f"http://{dominio}",
-                headers=headers_req,
+                headers=HEADERS_NAVEGADOR,
                 timeout=8,
                 allow_redirects=True,
             )
         except Exception as exc:
             datos["error"] = f"No se pudo conectar por HTTP/HTTPS: {exc}"
             return datos
+
+    datos["status_code"] = resp.status_code
+
+    # Detectar bloqueo WAF / antibots (como Amazon, Cloudflare, Akamai...)
+    if resp.status_code in (403, 429, 503):
+        datos["waf_bloqueo"] = True
+        datos["error"] = f"El servidor devolvió HTTP {resp.status_code} (posible WAF o protección antibots)."
+        return datos
 
     datos["ok"] = True
     resp_headers = {k.lower(): v for k, v in resp.headers.items()}
@@ -226,7 +236,6 @@ def revisar_http(dominio: str) -> dict:
 
 def revisar_exposicion_archivos(dominio: str) -> dict:
     """Comprueba de forma pasiva (GET simple) archivos críticos y security.txt."""
-    headers_req = {"User-Agent": "AuditorWeb/1.0 (+https://auditorweb.es)"}
     hallazgos = {
         "env_expuesto": False,
         "git_expuesto": False,
@@ -234,14 +243,14 @@ def revisar_exposicion_archivos(dominio: str) -> dict:
     }
 
     try:
-        r = requests.get(f"https://{dominio}/.env", headers=headers_req, timeout=4, allow_redirects=False)
+        r = requests.get(f"https://{dominio}/.env", headers=HEADERS_NAVEGADOR, timeout=4, allow_redirects=False)
         if r.status_code == 200 and re.search(r"^[A-Z0-9_]+=", r.text[:400], re.MULTILINE):
             hallazgos["env_expuesto"] = True
     except Exception:
         pass
 
     try:
-        r = requests.get(f"https://{dominio}/.git/config", headers=headers_req, timeout=4, allow_redirects=False)
+        r = requests.get(f"https://{dominio}/.git/config", headers=HEADERS_NAVEGADOR, timeout=4, allow_redirects=False)
         if r.status_code == 200 and "[core]" in r.text[:300].lower():
             hallazgos["git_expuesto"] = True
     except Exception:
@@ -250,7 +259,7 @@ def revisar_exposicion_archivos(dominio: str) -> dict:
     try:
         r = requests.get(
             f"https://{dominio}/.well-known/security.txt",
-            headers=headers_req,
+            headers=HEADERS_NAVEGADOR,
             timeout=4,
             allow_redirects=True,
         )
@@ -545,6 +554,11 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
                     pts_http += peso
             else:
                 pts_http += peso
+    elif http_res.get("waf_bloqueo"):
+        fallos.append(
+            f"[Aviso WAF] El servidor devolvió HTTP {http_res.get('status_code')} "
+            "(protección antibots activa). No se evaluaron las cabeceras reales."
+        )
     else:
         fallos.append("[Conexión] No se pudieron leer las cabeceras HTTP del servidor.")
 
@@ -1014,6 +1028,8 @@ def index():
         dominio = limpiar_dominio(dominio_input)
         if not dominio:
             error = "Introduce un dominio válido (por ejemplo: tutienda.com)."
+        elif es_dominio_propio(dominio):
+            error = "Por seguridad y estabilidad, AuditorWeb no puede analizarse a sí mismo. Prueba con un dominio externo (por ejemplo: github.com)."
         else:
             ip = resolver_ip_publica(dominio)
             if not ip:
@@ -1036,6 +1052,8 @@ def descargar_pdf():
     dominio = limpiar_dominio(request.form.get("dominio", ""))
     if not dominio:
         return "Dominio no válido", 400
+    if es_dominio_propio(dominio):
+        return "No se permite el auto-escaneo de AuditorWeb.", 400
     ip = resolver_ip_publica(dominio)
     if not ip:
         return "No se pudo resolver el dominio", 400
