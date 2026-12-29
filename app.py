@@ -184,14 +184,32 @@ def revisar_http(dominio: str) -> dict:
         except Exception as exc:
             datos["error"] = f"No se pudo conectar por HTTP/HTTPS: {exc}"
             return datos
-
+            
     datos["status_code"] = resp.status_code
+    print(f"[DEBUG] {dominio} -> HTTP {resp.status_code}")
 
-    # Detectar bloqueo WAF / antibots (como Amazon, Cloudflare, Akamai...)
-    if resp.status_code in (403, 429, 503):
+    # Detectar bloqueo WAF / antibots por código HTTP o por página de CAPTCHA (HTTP 200)
+    cuerpo_low = (resp.text or "")[:3000].lower()
+    es_captcha = any(
+        frase in cuerpo_low
+        for frase in (
+            "robot check",
+            "api-services-support@amazon.com",
+            "captcha",
+            "cf-browser-verification",
+            "just a moment...",
+        )
+    )
+
+    if resp.status_code in (403, 429, 503) or es_captcha:
         datos["waf_bloqueo"] = True
-        datos["error"] = f"El servidor devolvió HTTP {resp.status_code} (posible WAF o protección antibots)."
+        datos["error"] = (
+            f"El servidor devolvió HTTP {resp.status_code} "
+            "(posible WAF, CAPTCHA o protección antibots)."
+        )
         return datos
+
+
 
     datos["ok"] = True
     resp_headers = {k.lower(): v for k, v in resp.headers.items()}
@@ -615,7 +633,15 @@ def analizar_dominio(dominio: str, ip: str) -> dict:
     else:
         fallos.append("[Higiene] Falta archivo /.well-known/security.txt para reporte de fallos.")
 
-    puntuacion = min(100, pts_ssl + pts_http + pts_dns + pts_higiene)
+        # Si hubo bloqueo WAF/antibots, no penalizamos los 45 pts que no se pudieron medir
+    # (40 pts de cabeceras HTTP + 3 pts de versión de servidor + 2 pts de cookies)
+    if http_res.get("waf_bloqueo"):
+        puntos_obtenidos = pts_ssl + pts_dns + pts_higiene
+        puntos_evaluables = 55
+        puntuacion = min(100, round((puntos_obtenidos / puntos_evaluables) * 100))
+    else:
+        puntuacion = min(100, pts_ssl + pts_http + pts_dns + pts_higiene)
+
 
     resultado = {
         "dominio": dominio,
