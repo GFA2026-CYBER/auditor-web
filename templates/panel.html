@@ -87,6 +87,18 @@
     flex-wrap: wrap;
   }
 
+  /* Aviso de pago completado */
+  .pago-ok-banner {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-left: 3px solid var(--accent);
+    color: #a7f3d0;
+    padding: 0.85rem 1.15rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+  }
+
   /* Barra de prueba rápida para admin */
   .admin-bar {
     display: flex;
@@ -496,10 +508,18 @@
     <div class="header-actions">
       <span class="plan-chip {{ plan_activo }}">Plan {{ plan_activo }}</span>
       {% if plan_activo == 'gratis' %}
-        <a href="/#precios" class="btn" style="padding: 0.55rem 1rem; font-size: 0.84rem;">Mejorar plan</a>
+        <a href="{{ url_for('checkout', plan='basico') }}" class="btn" style="padding: 0.55rem 1rem; font-size: 0.84rem;">Mejorar a Básico</a>
+      {% elif plan_activo == 'basico' %}
+        <a href="{{ url_for('checkout', plan='agencia') }}" class="btn" style="padding: 0.55rem 1rem; font-size: 0.84rem;">Escalar a Agencia</a>
       {% endif %}
     </div>
   </div>
+
+  {% if request.args.get('pago') == 'ok' %}
+  <div class="pago-ok-banner">
+    <strong>Pago recibido correctamente.</strong> Tu plan se actualizará en unos segundos (si aún ves el plan anterior, recarga la página).
+  </div>
+  {% endif %}
 
   <!-- Barra de simulación de planes (solo visible para admin) -->
   {% if es_admin %}
@@ -653,7 +673,7 @@
             <li>Hasta {{ limite_dominios }} dominios en vigilancia</li>
           </ul>
         {% else %}
-          <a href="/#precios" class="module-cta">Desbloquear con Plan Básico →</a>
+          <a href="{{ url_for('checkout', plan='basico') }}" class="module-cta">Desbloquear con Plan Básico →</a>
         {% endif %}
       </div>
 
@@ -677,7 +697,7 @@
             <li>Prioridad de cola en escaneos</li>
           </ul>
         {% else %}
-          <a href="/#precios" class="module-cta">Escalar a Plan Agencia →</a>
+          <a href="{{ url_for('checkout', plan='agencia') }}" class="module-cta">Escalar a Plan Agencia →</a>
         {% endif %}
       </div>
 
