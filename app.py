@@ -1214,15 +1214,6 @@ def eliminar_dominio(domain_id):
         db.session.commit()
     return redirect(url_for("panel"))
 
-
-@app.route("/", methods=["GET", "POST"])
-def index():
-    # Activación privada del modo admin con /?admin=TU_CLAVE
-    if request.args.get("admin") == ADMIN_KEY:
-        session["es_admin"] = True
-        session.setdefault("plan_activo", "gratis")
-
-
 @app.route("/", methods=["GET", "POST"])
 def index():
     # Activación privada del modo admin con /?admin=TU_CLAVE
