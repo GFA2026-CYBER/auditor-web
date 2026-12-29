@@ -1116,41 +1116,46 @@ def admin_cambiar_plan():
 
 @app.route("/registro", methods=["GET", "POST"])
 def registro():
+    error = None
+    email = ""
     if request.method == "POST":
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
 
-        if not email or len(password) < 6:
-            return "Introduce un email válido y una contraseña de al menos 6 caracteres.", 400
+        if not email or "@" not in email:
+            error = "Introduce un correo electrónico válido."
+        elif len(password) < 6:
+            error = "La contraseña debe tener al menos 6 caracteres."
+        elif User.query.filter_by(email=email).first():
+            error = "Ese correo ya está registrado. Prueba a iniciar sesión."
+        else:
+            nuevo_usuario = User(email=email, plan="gratis")
+            nuevo_usuario.set_password(password)
+            db.session.add(nuevo_usuario)
+            db.session.commit()
+            login_user(nuevo_usuario)
+            return redirect(url_for("index"))
 
-        if User.query.filter_by(email=email).first():
-            return "Ese email ya está registrado.", 400
-
-        nuevo_usuario = User(email=email, plan="gratis")
-        nuevo_usuario.set_password(password)
-        db.session.add(nuevo_usuario)
-        db.session.commit()
-
-        login_user(nuevo_usuario)
-        return redirect(url_for("index"))
-
-    return render_template("registro.html")
+    return render_template("registro.html", error=error, email=email)
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    error = None
+    email = ""
     if request.method == "POST":
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
 
         usuario = User.query.filter_by(email=email).first()
         if not usuario or not usuario.check_password(password):
-            return "Credenciales incorrectas.", 401
+            error = "Correo o contraseña incorrectos."
+        else:
+            login_user(usuario)
+            return redirect(url_for("index"))
 
-        login_user(usuario)
-        return redirect(url_for("index"))
+    return render_template("login.html", error=error, email=email)
 
-    return render_template("login.html")
 
 
 @app.route("/logout")
