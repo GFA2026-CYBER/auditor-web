@@ -1,236 +1,200 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Crear cuenta — AuditorWeb</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #0b1120;
-      background-image:
-        radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.12), transparent 40%),
-        radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.08), transparent 40%),
-        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-      color: #f8fafc;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    .topbar {
-      width: 100%;
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 20px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: #f8fafc;
-      font-weight: 800;
-      font-size: 1.05rem;
-      letter-spacing: 0.4px;
-    }
-    .logo-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #10b981;
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.8);
-    }
-    .nav-links {
-      display: flex;
-      gap: 18px;
-      align-items: center;
-    }
-    .nav-links a {
-      color: #94a3b8;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      transition: color 0.15s;
-    }
-    .nav-links a:hover { color: #f8fafc; }
-    .nav-links .btn-nav {
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      background: rgba(30, 41, 59, 0.6);
-    }
-    .nav-links .btn-nav:hover {
-      border-color: #10b981;
-      color: #6ee7b7;
-    }
-    main {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-    .card {
-      background: rgba(15, 23, 42, 0.88);
-      backdrop-filter: blur(10px);
-      border: 1px solid #1e293b;
-      border-radius: 16px;
-      width: 100%;
-      max-width: 430px;
-      padding: 36px 32px;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
-    }
-    .badge {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 14px;
-    }
-    h1 { font-size: 1.65rem; font-weight: 800; margin-bottom: 6px; letter-spacing: -0.3px; }
-    .sub { color: #94a3b8; font-size: 0.93rem; margin-bottom: 24px; line-height: 1.45; }
-    .alert-error {
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-left: 3px solid #ef4444;
-      color: #fca5a5;
-      padding: 11px 14px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      margin-bottom: 18px;
-      line-height: 1.4;
-    }
-    label {
-      display: block;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-    input[type="email"],
-    input[type="password"] {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0b1120;
-      color: #f8fafc;
-      font-size: 0.95rem;
-      margin-bottom: 16px;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-    input:focus {
-      border-color: #10b981;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
-    }
-    .hint {
-      font-size: 0.78rem;
-      color: #64748b;
-      margin-top: -10px;
-      margin-bottom: 16px;
-    }
-    button {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #022c22;
-      font-weight: 800;
-      font-size: 0.98rem;
-      cursor: pointer;
-      margin-top: 6px;
-      transition: transform 0.1s, filter 0.15s;
-    }
-    button:hover { filter: brightness(1.08); }
-    button:active { transform: scale(0.99); }
-    .footer {
-      margin-top: 22px;
-      padding-top: 18px;
-      border-top: 1px solid #1e293b;
-      text-align: center;
-      font-size: 0.9rem;
-      color: #94a3b8;
-    }
-    .footer a { color: #34d399; text-decoration: none; font-weight: 600; }
-    .footer a:hover { text-decoration: underline; }
-    @media (max-width: 600px) {
-      .nav-links .hide-mobile { display: none; }
-      .card { padding: 28px 22px; }
-    }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <a href="{{ url_for('index') }}" class="logo">
-      <span class="logo-dot"></span>
-      AUDITORWEB
-    </a>
-    <nav class="nav-links">
-      <a href="{{ url_for('guia') }}" class="hide-mobile">Guía</a>
-      <a href="{{ url_for('metodologia') }}" class="hide-mobile">Metodología</a>
-      <a href="{{ url_for('ejemplos') }}" class="hide-mobile">Ejemplos</a>
-      <a href="{{ url_for('login') }}" class="btn-nav">Iniciar sesión</a>
-    </nav>
-  </header>
+{% extends "base.html" %}
 
-  <main>
-    <div class="card">
-      <span class="badge">Plan gratuito</span>
-      <h1>Crea tu cuenta</h1>
-      <p class="sub">Empieza a guardar tus auditorías web y controla la evolución de tus dominios desde un solo sitio.</p>
+{% block title %}Crear cuenta — AuditorWeb{% endblock %}
 
-      {% if error %}
-      <div class="alert-error" role="alert">
-        {{ error }}
-      </div>
-      {% endif %}
+{% block extra_head %}
+<style>
+  .auth-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 180px);
+    padding: 3rem 0;
+  }
 
-      <form method="POST" action="{{ url_for('registro') }}" novalidate>
-        <label for="email">Correo electrónico</label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          value="{{ email }}"
-          placeholder="tu@correo.com"
-          required
-          autocomplete="email"
-        >
+  .auth-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 430px;
+    padding: 2.25rem 2rem;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+  }
 
-        <label for="password">Contraseña</label>
-        <input
-          type="password"
-          id="password"
-          name="password"
-          placeholder="••••••••"
-          minlength="6"
-          required
-          autocomplete="new-password"
-        >
-        <p class="hint">Mínimo 6 caracteres.</p>
+  .auth-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--text);
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.25rem;
+  }
 
-        <button type="submit">Crear cuenta gratis</button>
-      </form>
+  .auth-brand img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    display: block;
+  }
 
-      <p class="footer">
-        ¿Ya tienes cuenta? <a href="{{ url_for('login') }}">Inicia sesión</a>
-      </p>
+  .auth-brand span em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .auth-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.9rem;
+  }
+
+  .auth-card h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.35rem;
+  }
+
+  .auth-sub {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-bottom: 1.5rem;
+    line-height: 1.45;
+  }
+
+  .auth-error {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-left: 3px solid var(--bad);
+    color: #fca5a5;
+    padding: 0.7rem 0.9rem;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    margin-bottom: 1.15rem;
+    line-height: 1.4;
+  }
+
+  .auth-card label {
+    display: block;
+    font-size: 0.85rem;
+    color: #cbd5e1;
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+  }
+
+  .auth-card input[type="email"],
+  .auth-card input[type="password"] {
+    width: 100%;
+    padding: 0.78rem 0.95rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .auth-card input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  }
+
+  .auth-hint {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: -0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  .auth-card .btn-submit {
+    width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.85rem 1.2rem;
+    font-size: 0.96rem;
+  }
+
+  .auth-footer {
+    margin-top: 1.35rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .auth-footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .auth-footer a:hover {
+    text-decoration: underline;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <img src="/static/favicon.png?v=2" alt="AuditorWeb" />
+      <span>Auditor<em>Web</em></span>
     </div>
-  </main>
-</body>
-</html>
+    <br />
+    <span class="auth-badge">Plan gratuito</span>
+    <h1>Crea tu cuenta</h1>
+    <p class="auth-sub">Empieza a guardar tus auditorías web y controla la evolución de tus dominios desde un solo sitio.</p>
+
+    {% if error %}
+    <div class="auth-error" role="alert">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('registro') }}" novalidate>
+      <label for="email">Correo electrónico</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        value="{{ email }}"
+        placeholder="tu@correo.com"
+        required
+        autocomplete="email"
+      />
+
+      <label for="password">Contraseña</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        placeholder="••••••••"
+        minlength="6"
+        required
+        autocomplete="new-password"
+      />
+      <p class="auth-hint">Mínimo 6 caracteres.</p>
+
+      <button type="submit" class="btn btn-submit">Crear cuenta gratis</button>
+    </form>
+
+    <p class="auth-footer">
+      ¿Ya tienes cuenta? <a href="{{ url_for('login') }}">Inicia sesión</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
