@@ -56,6 +56,30 @@ def es_dominio_propio(url: str) -> bool:
 
 
 app = Flask(__name__)
+# Seguridad de cookies de sesión (evita robo de sesión por JS o CSRF)
+app.config.update(
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+
+@app.after_request
+def agregar_cabeceras_seguridad(response):
+    """Añade cabeceras HTTP de seguridad a todas las respuestas de AuditorWeb."""
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:;"
+    )
+    return response
+
 app.secret_key = os.environ.get("SECRET_KEY", "cambia-esta-clave-en-render-2026")
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "auditor2026")
 
