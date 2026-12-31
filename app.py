@@ -280,9 +280,13 @@ def revisar_http(dominio: str) -> dict:
     print(f"[DEBUG] {dominio} -> URL final: {resp.url} | HTTP {resp.status_code}")
     print(f"[DEBUG] {dominio} -> Cabeceras: {dict(resp.headers)}")
 
-    # Detectar bloqueo WAF / antibots por código HTTP o por página de CAPTCHA (HTTP 200)
+    # Detectar bloqueo WAF / antibots por código HTTP o por página de desafío (HTTP 200)
     cuerpo_low = (resp.text or "")[:3000].lower()
-    es_captcha = any(
+    csp_header = (resp.headers.get("Content-Security-Policy") or "").lower()
+    es_desafio_waf = (
+        "default-src 'none'" in csp_header and "nonce-" in csp_header
+    )
+    es_captcha = es_desafio_waf or any(
         frase in cuerpo_low
         for frase in (
             "robot check",
@@ -290,6 +294,8 @@ def revisar_http(dominio: str) -> dict:
             "captcha",
             "cf-browser-verification",
             "just a moment...",
+            "checking your browser",
+            "ddos protection",
         )
     )
 
@@ -297,7 +303,7 @@ def revisar_http(dominio: str) -> dict:
         datos["waf_bloqueo"] = True
         datos["error"] = (
             f"El servidor devolvió HTTP {resp.status_code} "
-            "(posible WAF, CAPTCHA o protección antibots)."
+            "(posible WAF, CAPTCHA o desafío antibots)."
         )
         return datos
 
