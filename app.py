@@ -1157,8 +1157,6 @@ def login():
     return render_template("login.html", error=error, email=email)
 
 
-
-
 @app.route("/logout")
 @login_required
 def logout():
@@ -1214,6 +1212,7 @@ def eliminar_dominio(domain_id):
         db.session.commit()
     return redirect(url_for("panel"))
 
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     # Activación privada del modo admin con /?admin=TU_CLAVE
@@ -1249,6 +1248,9 @@ def index():
                 error = "No se pudo resolver una IP pública válida para ese dominio."
             else:
                 resultado = analizar_dominio(dominio, ip)
+                # Guardamos el resultado exacto en sesión para que el PDF coincida siempre
+                session["ultimo_resultado"] = resultado
+
                 # Si el usuario ha iniciado sesión, guardamos el historial en Neon
                 if current_user.is_authenticated:
                     dom_reg = Domain.query.filter_by(
@@ -1278,11 +1280,17 @@ def descargar_pdf():
         return "Dominio no válido", 400
     if es_dominio_propio(dominio):
         return "No se permite el auto-escaneo de AuditorWeb.", 400
-    ip = resolver_ip_publica(dominio)
-    if not ip:
-        return "No se pudo resolver el dominio", 400
 
-    resultado = analizar_dominio(dominio, ip)
+    # Reutiliza el resultado exacto que el usuario acaba de ver en pantalla
+    ultimo = session.get("ultimo_resultado")
+    if ultimo and ultimo.get("dominio") == dominio:
+        resultado = ultimo
+    else:
+        ip = resolver_ip_publica(dominio)
+        if not ip:
+            return "No se pudo resolver el dominio", 400
+        resultado = analizar_dominio(dominio, ip)
+
     pdf_buffer = construir_pdf(resultado)
     return send_file(
         pdf_buffer,
